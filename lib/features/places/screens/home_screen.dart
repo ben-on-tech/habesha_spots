@@ -1,0 +1,181 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shimmer/shimmer.dart';
+import '../../../app/theme.dart';
+import '../../../core/models/place.dart';
+import '../../../core/repositories/place_repository.dart';
+import '../../../core/utils/constants.dart';
+import '../../../core/supabase_client.dart';
+
+final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
+
+final placesProvider = FutureProvider.family<List<Place>, String>((ref, category) async {
+  final repo = ref.read(placeRepoProvider);
+  return repo.getPlaces(category: category);
+});
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final category = ref.watch(selectedCategoryProvider);
+    final placesAsync = ref.watch(placesProvider(category));
+    final user = supabase.auth.currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Habesha Spots', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w800)),
+          const Text('Discover your city', style: TextStyle(fontSize: 12, color: Colors.grey)),
+        ]),
+        actions: [
+          IconButton(icon: const Icon(Icons.search), onPressed: () => context.go('/search')),
+          IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () {}),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/place/create'),
+        backgroundColor: AppTheme.primary,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text('Add Place', style: TextStyle(color: Colors.white)),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.refresh(placesProvider(category)),
+        child: CustomScrollView(slivers: [
+          // Category chips
+          SliverToBoxAdapter(child: SizedBox(
+            height: 56,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              itemCount: AppConstants.placeCategories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) {
+                final cat = AppConstants.placeCategories[i];
+                final selected = category == cat['value'];
+                return FilterChip(
+                  selected: selected,
+                  label: Text('${cat['emoji']} ${cat['label']}'),
+                  onSelected: (_) => ref.read(selectedCategoryProvider.notifier).state = cat['value']!,
+                  selectedColor: AppTheme.primary,
+                  labelStyle: TextStyle(color: selected ? Colors.white : null, fontWeight: selected ? FontWeight.w600 : null),
+                );
+              },
+            ),
+          )),
+
+          // Places list
+          placesAsync.when(
+            loading: () => SliverList(delegate: SliverChildBuilderDelegate(
+              (_, i) => _ShimmerCard(), childCount: 6)),
+            error: (e, _) => SliverToBoxAdapter(child: Center(child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text('Error loading places: $e')))),
+            data: (places) => places.isEmpty
+              ? SliverToBoxAdapter(child: Center(child: Padding(
+                  padding: const EdgeInsets.all(64),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.location_off, size: 64, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    Text('No places found', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey)),
+                    const SizedBox(height: 8),
+                    TextButton(onPressed: () => context.push('/place/create'), child: const Text('Be the first to add one!')),
+                  ]))))
+              : SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                  sliver: SliverList(delegate: SliverChildBuilderDelegate(
+                    (ctx, i) => PlaceCard(place: places[i]),
+                    childCount: places.length,
+                  )),
+                ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class PlaceCard extends StatelessWidget {
+  final Place place;
+  const PlaceCard({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push('/place/${place.id}'),
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Image
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            child: place.coverImageUrl != null
+              ? CachedNetworkImage(imageUrl: place.coverImageUrl!, height: 180, width: double.infinity, fit: BoxFit.cover,
+                  placeholder: (_, __) => _shimmerBox(180),
+                  errorWidget: (_, __, ___) => _placeholderImage())
+              : _placeholderImage(),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(place.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                  child: Text(_catLabel(place.category), style: const TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w600))),
+              ]),
+              if (place.address != null) ...[
+                const SizedBox(height: 6),
+                Row(children: [
+                  const Icon(Icons.location_on_outlined, size: 14, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text(place.address!, style: const TextStyle(color: Colors.grey, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ]),
+              ],
+              const SizedBox(height: 10),
+              Row(children: [
+                RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 16, itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
+                const SizedBox(width: 6),
+                Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(width: 4),
+                Text('(${place.reviewCount})', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  String _catLabel(String cat) => AppConstants.placeCategories
+    .firstWhere((c) => c['value'] == cat, orElse: () => {'label': cat})['label']!;
+
+  Widget _placeholderImage() => Container(height: 180, color: Colors.grey.shade200,
+    child: const Center(child: Icon(Icons.storefront, size: 48, color: Colors.grey)));
+  Widget _shimmerBox(double h) => Container(height: h, color: Colors.grey.shade300);
+}
+
+class _ShimmerCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Shimmer.fromColors(
+        baseColor: Colors.grey.shade300, highlightColor: Colors.grey.shade100,
+        child: Card(child: SizedBox(height: 260, child: Column(children: [
+          Expanded(flex: 2, child: Container(color: Colors.white, width: double.infinity)),
+          Expanded(child: Padding(padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(height: 16, width: double.infinity, color: Colors.white),
+              const SizedBox(height: 8),
+              Container(height: 12, width: 120, color: Colors.white),
+            ]))),
+        ]))),
+      ),
+    );
+  }
+}

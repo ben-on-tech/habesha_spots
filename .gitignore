@@ -1,0 +1,35 @@
+# Environment variables - never commit these
+.env
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.g.dart
+
+# VS Code
+.vscode/settings.json
+
+# Keep launch.json (it has no secrets)
+!.vscode/launch.json
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/flutter_export_environment.sh
+
+# macOS
+macos/Pods/
+
+# Misc
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,219 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../app/theme.dart';
+import '../../../core/models/event.dart';
+import '../../../core/repositories/event_repository.dart';
+import '../../../core/repositories/claim_repository.dart';
+import '../../../core/supabase_client.dart';
+
+final eventDetailProvider = FutureProvider.family<Event, String>((ref, id) async {
+  return ref.read(eventRepoProvider).getById(id);
+});
+
+class EventDetailScreen extends ConsumerWidget {
+  final String eventId;
+  const EventDetailScreen({super.key, required this.eventId});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eventAsync = ref.watch(eventDetailProvider(eventId));
+    return eventAsync.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      data: (event) => _EventDetailView(event: event),
+    );
+  }
+}
+
+class _EventDetailView extends StatelessWidget {
+  final Event event;
+  const _EventDetailView({required this.event});
+  @override
+  Widget build(BuildContext context) {
+    final dateFmt = DateFormat('EEEE, MMMM d, yyyy');
+    final timeFmt = DateFormat('h:mm a');
+    return Scaffold(
+      body: CustomScrollView(slivers: [
+        SliverAppBar(
+          expandedHeight: 240, pinned: true,
+          flexibleSpace: FlexibleSpaceBar(
+            background: event.coverImageUrl != null
+              ? CachedNetworkImage(imageUrl: event.coverImageUrl!, fit: BoxFit.cover)
+              : Container(color: AppTheme.primary.withValues(alpha: 0.3), child: const Icon(Icons.event, size: 80, color: AppTheme.primary)),
+          ),
+        ),
+        SliverToBoxAdapter(child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                child: Text(event.category.toUpperCase(), style: const TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w700))),
+              const SizedBox(width: 8),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: event.isFree ? Colors.green.shade50 : Colors.orange.shade50, borderRadius: BorderRadius.circular(8)),
+                child: Text(event.isFree ? 'FREE' : (event.priceLabel ?? 'Paid'),
+                  style: TextStyle(color: event.isFree ? Colors.green : Colors.orange, fontSize: 11, fontWeight: FontWeight.w700))),
+            ]),
+            const SizedBox(height: 12),
+              if (event.claimedBy != null && event.claimedByProfile != null)
+                _ClaimedBadge(profile: event.claimedByProfile!)
+              else
+                _ClaimButton(eventId: event.id),
+            const SizedBox(height: 12),
+            Text(event.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 20),
+
+            _DetailRow(Icons.calendar_today_outlined, dateFmt.format(event.startsAt)),
+            const SizedBox(height: 10),
+            _DetailRow(Icons.access_time_outlined,
+              event.endsAt != null
+                ? '${timeFmt.format(event.startsAt)} – ${timeFmt.format(event.endsAt!)}'
+                : timeFmt.format(event.startsAt)),
+            if (event.venueName != null) ...[
+              const SizedBox(height: 10),
+              _DetailRow(Icons.location_on_outlined, '${event.venueName}${event.address != null ? '\n${event.address}' : ''}'),
+            ],
+            if (event.description != null) ...[
+              const SizedBox(height: 24),
+              Text('About This Event', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(event.description!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.7, color: Colors.grey.shade700)),
+            ],
+            const SizedBox(height: 32),
+            if (event.registrationUrl != null)
+              ElevatedButton.icon(
+                onPressed: () => launchUrl(Uri.parse(event.registrationUrl!), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new, color: Colors.white),
+                label: const Text('Register / Get Tickets'),
+              ),
+          ]),
+        )),
+      ]),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _DetailRow(this.icon, this.text);
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Icon(icon, size: 18, color: Colors.grey),
+    const SizedBox(width: 10),
+    Expanded(child: Text(text, style: TextStyle(color: Colors.grey.shade700, height: 1.4))),
+  ]);
+}
+class _ClaimedBadge extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  const _ClaimedBadge({required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = profile['display_name'] ?? 'Organizer';
+    final avatar = profile['avatar_url'];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.primary.withOpacity(0.3)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.verified, color: AppTheme.primary, size: 18),
+        const SizedBox(width: 8),
+        CircleAvatar(radius: 14,
+          backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+          child: avatar == null ? Text(name[0].toUpperCase(), style: const TextStyle(fontSize: 12)) : null),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Official Organizer', style: TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w600)),
+          Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        ])),
+      ]),
+    );
+  }
+}
+
+class _ClaimButton extends ConsumerStatefulWidget {
+  final String eventId;
+  const _ClaimButton({required this.eventId});
+  @override
+  ConsumerState<_ClaimButton> createState() => _ClaimButtonState();
+}
+
+class _ClaimButtonState extends ConsumerState<_ClaimButton> {
+  bool _loading = false;
+
+  Future<void> _submit() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+
+    final profileData = await supabase.from('profiles').select('role').eq('id', uid).single();
+    final role = profileData['role'];
+    if (role != 'organizer' && role != 'admin') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Only event organizers can claim an event. Change your role in Profile.'),
+        backgroundColor: Colors.orange));
+      return;
+    }
+
+    final already = await ref.read(claimRepoProvider).hasExistingClaim(eventId: widget.eventId);
+    if (already && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('You already have a pending claim for this event.'),
+        backgroundColor: Colors.orange));
+      return;
+    }
+
+    final message = await _showDialog();
+    if (message == null || message.isEmpty) return;
+
+    setState(() => _loading = true);
+    try {
+      await ref.read(claimRepoProvider).submitClaim(eventId: widget.eventId, message: message);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('✅ Claim submitted! We will review and notify you.'),
+        backgroundColor: AppTheme.primary));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<String?> _showDialog() async {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Claim this event'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Describe your ownership — we will verify before approving.',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+          const SizedBox(height: 16),
+          TextField(controller: ctrl, maxLines: 3,
+            decoration: const InputDecoration(hintText: 'e.g. I am the organizer, phone: 09...')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Submit')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _loading ? null : _submit,
+    icon: _loading
+      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary))
+      : const Icon(Icons.verified_outlined, color: AppTheme.primary),
+    label: const Text('Claim this event', style: TextStyle(color: AppTheme.primary)),
+    style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.primary)),
+  );
+}

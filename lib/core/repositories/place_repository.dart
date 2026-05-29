@@ -1,0 +1,75 @@
+import 'dart:io';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../supabase_client.dart';
+import '../models/place.dart';
+import '../models/review.dart';
+import 'dart:typed_data';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+final placeRepoProvider = Provider((ref) => PlaceRepository());
+
+class PlaceRepository {
+  Future<List<Place>> getPlaces({String? category, String? query, int limit = 20, int offset = 0}) async {
+    var q = supabase.from('places')
+    .select('*, profiles!owner_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+    .eq('status', 'approved');
+if (category != null && category != 'all') q = q.eq('category', category);
+if (query != null && query.isNotEmpty) q = q.ilike('name', '%$query%');
+final data = await q.order('created_at', ascending: false).range(offset, offset + limit - 1);
+    return data.map((j) => Place.fromJson(j)).toList();
+  }
+
+  Future<Place> getById(String id) async {
+    final d = await supabase.from('places').select('*, profiles!owner_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)').eq('id', id).single();
+    return Place.fromJson(d);
+  }
+
+  Future<List<Place>> getMyPlaces() async {
+    final uid = supabase.auth.currentUser!.id;
+    final d = await supabase.from('places').select().eq('owner_id', uid).order('created_at', ascending: false);
+    return d.map((j) => Place.fromJson(j)).toList();
+  }
+
+  Future<Place> createPlace(Map<String,dynamic> data) async {
+    final d = await supabase.from('places').insert(data).select().single();
+    return Place.fromJson(d);
+  }
+
+  Future<String> uploadCover(String placeId, File file) async {
+    final path = '$placeId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await supabase.storage.from('place-photos').upload(path, file);
+    return supabase.storage.from('place-photos').getPublicUrl(path);
+  }
+  Future<String> uploadCoverBytes(String placeId, List<int> bytes) async {
+  final path = '$placeId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+  await supabase.storage.from('place-photos').uploadBinary(
+    path, Uint8List.fromList(bytes),
+    fileOptions: FileOptions(contentType: 'image/jpeg'),
+  );
+  return supabase.storage.from('place-photos').getPublicUrl(path);
+}
+  Future<List<Review>> getReviews(String placeId) async {
+    final d = await supabase.from('reviews').select('*, profiles!user_id(display_name,avatar_url)')
+        .eq('place_id', placeId).order('created_at', ascending: false);
+    return d.map((j) => Review.fromJson(j)).toList();
+  }
+
+  Future<Review?> getMyReview(String placeId) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return null;
+    final d = await supabase.from('reviews').select().eq('place_id', placeId).eq('user_id', uid).maybeSingle();
+    return d != null ? Review.fromJson(d) : null;
+  }
+
+  Future<void> upsertReview(String placeId, int rating, String? body) async {
+    final uid = supabase.auth.currentUser!.id;
+    await supabase.from('reviews').upsert({
+      'place_id': placeId, 'user_id': uid, 'rating': rating, 'body': body,
+      'updated_at': DateTime.now().toIso8601String(),
+    }, onConflict: 'place_id,user_id');
+  }
+
+  Future<void> deleteReview(String reviewId) async {
+    await supabase.from('reviews').delete().eq('id', reviewId);
+  }
+}

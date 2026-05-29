@@ -1,0 +1,49 @@
+import 'dart:typed_data';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../supabase_client.dart';
+import '../models/event.dart';
+
+final eventRepoProvider = Provider((ref) => EventRepository());
+
+class EventRepository {
+  Future<List<Event>> getEvents({String? category, bool upcomingOnly = true, int limit = 20, int offset = 0}) async {
+    var q = supabase.from('events')
+        .select('*, profiles!organizer_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+        .eq('status', 'approved');
+    if (category != null && category != 'all') q = q.eq('category', category);
+    if (upcomingOnly) q = q.gte('starts_at', DateTime.now().toIso8601String());
+    final data = await q.order('starts_at', ascending: true).range(offset, offset + limit - 1);
+    return data.map((j) => Event.fromJson(j)).toList();
+  }
+
+  Future<Event> getById(String id) async {
+    final d = await supabase.from('events')
+        .select('*, profiles!organizer_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+        .eq('id', id)
+        .single();
+    return Event.fromJson(d);
+  }
+
+  Future<List<Event>> getMyEvents() async {
+    final uid = supabase.auth.currentUser!.id;
+    final d = await supabase.from('events').select()
+        .eq('organizer_id', uid)
+        .order('created_at', ascending: false);
+    return d.map((j) => Event.fromJson(j)).toList();
+  }
+
+  Future<Event> createEvent(Map<String, dynamic> data) async {
+    final d = await supabase.from('events').insert(data).select().single();
+    return Event.fromJson(d);
+  }
+
+  Future<String> uploadCoverBytes(String eventId, List<int> bytes) async {
+    final path = '$eventId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await supabase.storage.from('event-covers').uploadBinary(
+      path, Uint8List.fromList(bytes),
+      fileOptions: FileOptions(contentType: 'image/jpeg'),
+    );
+    return supabase.storage.from('event-covers').getPublicUrl(path);
+  }
+}
