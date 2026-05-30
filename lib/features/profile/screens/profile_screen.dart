@@ -48,8 +48,8 @@ class ProfileScreen extends ConsumerWidget {
               () => context.push('/admin/claims')),
           ],
           const Divider(height: 32),
-          _ActionTile(Icons.storefront_outlined, 'My Listings', () {}),
-          _ActionTile(Icons.event_outlined, 'My Events', () {}),
+          _ActionTile(Icons.storefront_outlined, 'My Listings', () => context.push('/my-listings')),
+          _ActionTile(Icons.event_outlined, 'My Events', () => context.push('/my-events')),
           _ActionTile(Icons.rate_review_outlined, 'My Reviews', () {}),
           const Divider(height: 32),
           _ActionTile(Icons.logout, 'Sign Out', () async {

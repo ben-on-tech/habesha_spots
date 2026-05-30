@@ -10,6 +10,8 @@ import '../../../core/models/review.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/repositories/claim_repository.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:go_router/go_router.dart';
 
 final placeDetailProvider = FutureProvider.family<Place, String>((ref, id) async {
   return ref.read(placeRepoProvider).getById(id);
@@ -20,7 +22,9 @@ final reviewsProvider = FutureProvider.family<List<Review>, String>((ref, placeI
 final myReviewProvider = FutureProvider.family<Review?, String>((ref, placeId) async {
   return ref.read(placeRepoProvider).getMyReview(placeId);
 });
-
+final placePhotosProvider = FutureProvider.family<List<Map<String,dynamic>>, String>((ref, placeId) async {
+  return ref.read(placeRepoProvider).getPlacePhotos(placeId);
+});
 class PlaceDetailScreen extends ConsumerWidget {
   final String placeId;
   const PlaceDetailScreen({super.key, required this.placeId});
@@ -39,7 +43,13 @@ class PlaceDetailScreen extends ConsumerWidget {
 class _PlaceDetailView extends ConsumerWidget {
   final Place place;
   const _PlaceDetailView({required this.place});
-
+  bool _canEdit(Place place) {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return false;
+    if (place.claimedBy != null) return place.claimedBy == uid;
+    return place.ownerId == uid;
+  }
+  
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reviewsAsync = ref.watch(reviewsProvider(place.id));
@@ -51,6 +61,13 @@ class _PlaceDetailView extends ConsumerWidget {
         SliverAppBar(
           expandedHeight: 260,
           pinned: true,
+          actions: [
+            if (_canEdit(place))
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, color: Colors.white),
+                onPressed: () => context.push('/place/${place.id}/edit'),
+              ),
+          ],
           flexibleSpace: FlexibleSpaceBar(
             background: place.coverImageUrl != null
               ? CachedNetworkImage(imageUrl: place.coverImageUrl!, fit: BoxFit.cover)
@@ -107,7 +124,8 @@ class _PlaceDetailView extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(place.description!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6, color: Colors.grey.shade700)),
             ],
-
+            const SizedBox(height: 24),
+            _PhotoGallery(place: place),
             const SizedBox(height: 24),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Expanded(child: Text('Reviews', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
@@ -326,4 +344,82 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     label: const Text('Claim this place', style: TextStyle(color: AppTheme.primary)),
     style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.primary)),
   );
+}
+class _PhotoGallery extends ConsumerWidget {
+  final Place place;
+  const _PhotoGallery({required this.place});
+
+  bool _canEdit() {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return false;
+    if (place.claimedBy != null) return place.claimedBy == uid;
+    return place.ownerId == uid;
+  }
+
+  Future<void> _uploadPhoto(BuildContext context, WidgetRef ref) async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
+    if (f == null) return;
+    try {
+      final bytes = await f.readAsBytes();
+      final url = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
+      await ref.read(placeRepoProvider).addPlacePhoto(place.id, url);
+      ref.refresh(placePhotosProvider(place.id));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('✅ Photo added!'), backgroundColor: AppTheme.primary));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photosAsync = ref.watch(placePhotosProvider(place.id));
+    final canEdit = _canEdit();
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text('Photos', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        if (canEdit) TextButton.icon(
+          onPressed: () => _uploadPhoto(context, ref),
+          icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+          label: const Text('Add Photo'),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      photosAsync.when(
+        loading: () => const SizedBox(height: 100, child: Center(child: CircularProgressIndicator())),
+        error: (e, _) => Text('Error loading photos: $e'),
+        data: (photos) => photos.isEmpty
+          ? Container(height: 100, alignment: Alignment.center,
+              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
+              child: const Text('No photos yet', style: TextStyle(color: Colors.grey)))
+          : SizedBox(
+              height: 120,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: photos.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (ctx, i) => Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(photos[i]['url'], width: 120, height: 120, fit: BoxFit.cover)),
+                  if (canEdit) Positioned(
+                    top: 4, right: 4,
+                    child: GestureDetector(
+                      onTap: () async {
+                        await ref.read(placeRepoProvider).deletePhoto(photos[i]['id']);
+                        ref.refresh(placePhotosProvider(place.id));
+                      },
+                      child: Container(
+                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                        padding: const EdgeInsets.all(4),
+                        child: const Icon(Icons.close, color: Colors.white, size: 14)),
+                    )),
+                ]),
+              ),
+            ),
+      ),
+    ]);
+  }
 }

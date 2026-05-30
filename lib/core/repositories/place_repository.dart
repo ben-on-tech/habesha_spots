@@ -72,4 +72,25 @@ final data = await q.order('created_at', ascending: false).range(offset, offset 
   Future<void> deleteReview(String reviewId) async {
     await supabase.from('reviews').delete().eq('id', reviewId);
   }
+
+  Future<List<Map<String, dynamic>>> getPlacePhotos(String placeId) async {
+  final data = await supabase
+      .from('place_photos')
+      .select()
+      .eq('place_id', placeId)
+      .order('created_at', ascending: false);
+  return List<Map<String, dynamic>>.from(data);
+}
+
+Future<void> addPlacePhoto(String placeId, String url) async {
+  await supabase.from('place_photos').insert({
+    'place_id': placeId,
+    'uploaded_by': supabase.auth.currentUser!.id,
+    'url': url,
+  });
+}
+
+Future<void> deletePhoto(String photoId) async {
+  await supabase.from('place_photos').delete().eq('id', photoId);
+}
 }
