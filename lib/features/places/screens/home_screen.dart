@@ -17,14 +17,36 @@ final placesProvider = FutureProvider.family<List<Place>, String>((ref, category
   return repo.getPlaces(category: category);
 });
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(placesProvider);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final category = ref.watch(selectedCategoryProvider);
     final placesAsync = ref.watch(placesProvider(category));
-    final user = supabase.auth.currentUser;
 
     return Scaffold(
       appBar: AppBar(
@@ -44,7 +66,10 @@ class HomeScreen extends ConsumerWidget {
         label: const Text('Add Place', style: TextStyle(color: Colors.white)),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.refresh(placesProvider(category)),
+        onRefresh: () async {
+          ref.invalidate(placesProvider);
+          ref.refresh(placesProvider(category));
+        },
         child: CustomScrollView(slivers: [
           // Category chips
           SliverToBoxAdapter(child: SizedBox(
@@ -110,7 +135,6 @@ class PlaceCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.only(bottom: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // Image
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             child: place.coverImageUrl != null

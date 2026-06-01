@@ -18,6 +18,10 @@ import '../features/admin/claims_screen.dart';
 import '../features/places/screens/my_listings_screen.dart';
 import '../features/events/screens/my_events_screen.dart';
 import '../features/places/screens/edit_place_screen.dart';
+import '../features/profile/screens/my_reviews_screen.dart';
+
+// in routes:
+
 
 final routerProvider = Provider<GoRouter>((ref) => GoRouter(
   initialLocation: '/',
@@ -37,6 +41,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/admin/claims', builder: (_, __) => const ClaimsScreen()),
     GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen()),
     GoRoute(path: '/my-events',   builder: (_, __) => const MyEventsScreen()),
+    GoRoute(path: '/my-reviews', builder: (_, __) => const MyReviewsScreen()),
     GoRoute(path: '/place/:id/edit', builder: (_, s) => EditPlaceScreen(placeId: s.pathParameters['id']!)),
     ShellRoute(
       builder: (_, __, child) => ShellScreen(child: child),

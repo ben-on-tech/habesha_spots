@@ -12,6 +12,7 @@ import '../../../core/supabase_client.dart';
 import '../../../core/repositories/claim_repository.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
+import 'home_screen.dart';
 
 final placeDetailProvider = FutureProvider.family<Place, String>((ref, id) async {
   return ref.read(placeRepoProvider).getById(id);
@@ -158,15 +159,16 @@ class _PlaceDetailView extends ConsumerWidget {
   }
 
   void _showReviewSheet(BuildContext context, WidgetRef ref) {
-    int rating = 5;
-    final body = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
+  int rating = 5;
+  final body = TextEditingController();
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, ss) => Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: StatefulBuilder(builder: (ctx, ss) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your Review', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           Center(child: RatingBar.builder(
@@ -175,21 +177,33 @@ class _PlaceDetailView extends ConsumerWidget {
             onRatingUpdate: (r) => ss(() => rating = r.toInt()),
           )),
           const SizedBox(height: 16),
-          TextField(controller: body, maxLines: 4, decoration: const InputDecoration(hintText: 'Share your experience...')),
+          TextField(
+            controller: body,
+            maxLines: 4,
+            decoration: const InputDecoration(hintText: 'Share your experience...'),
+          ),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () async {
-              await ref.read(placeRepoProvider).upsertReview(place.id, rating, body.text.isEmpty ? null : body.text);
-              if (ctx.mounted) Navigator.pop(ctx);
-              ref.refresh(reviewsProvider(place.id));
-              ref.refresh(placeDetailProvider(place.id));
+              try {
+                await ref.read(placeRepoProvider).upsertReview(
+                  place.id, rating, body.text.isEmpty ? null : body.text);
+                if (ctx.mounted) Navigator.pop(ctx);
+                ref.refresh(reviewsProvider(place.id));
+                ref.refresh(placeDetailProvider(place.id));
+                ref.invalidate(placesProvider('all'));
+              } catch (e) {
+                if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+              }
             },
             child: const Text('Submit Review'),
           ),
-        ])),
+        ]),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _InfoRow extends StatelessWidget {
