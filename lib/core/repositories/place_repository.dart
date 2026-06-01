@@ -93,4 +93,15 @@ Future<void> addPlacePhoto(String placeId, String url) async {
 Future<void> deletePhoto(String photoId) async {
   await supabase.from('place_photos').delete().eq('id', photoId);
 }
+Future<List<Place>> getFeaturedPlaces({int limit = 5}) async {
+  final data = await supabase
+      .from('places')
+      .select('*, profiles!owner_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+      .eq('status', 'approved')
+      .gte('review_count', 1)
+      .order('avg_rating', ascending: false)
+      .order('review_count', ascending: false)
+      .limit(limit);
+  return data.map((j) => Place.fromJson(j)).toList();
+}
 }

@@ -13,8 +13,11 @@ import '../../../core/supabase_client.dart';
 final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
 
 final placesProvider = FutureProvider.family<List<Place>, String>((ref, category) async {
-  final repo = ref.read(placeRepoProvider);
-  return repo.getPlaces(category: category);
+  return ref.read(placeRepoProvider).getPlaces(category: category);
+});
+
+final featuredPlacesProvider = FutureProvider<List<Place>>((ref) async {
+  return ref.read(placeRepoProvider).getFeaturedPlaces();
 });
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -40,6 +43,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(placesProvider);
+      ref.invalidate(featuredPlacesProvider);
     }
   }
 
@@ -47,6 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final category = ref.watch(selectedCategoryProvider);
     final placesAsync = ref.watch(placesProvider(category));
+    final featuredAsync = ref.watch(featuredPlacesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -68,10 +73,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(placesProvider);
+          ref.invalidate(featuredPlacesProvider);
           ref.refresh(placesProvider(category));
         },
         child: CustomScrollView(slivers: [
-          // Category chips
+
+          // ── Featured / Trending ──────────────────────────
+          SliverToBoxAdapter(child: featuredAsync.when(
+            loading: () => _FeaturedShimmer(),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (featured) => featured.isEmpty
+              ? const SizedBox.shrink()
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                    child: Row(children: [
+                      const Icon(Icons.local_fire_department, color: AppTheme.accent, size: 20),
+                      const SizedBox(width: 6),
+                      Text('Trending', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                  SizedBox(
+                    height: 200,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: featured.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => _FeaturedCard(place: featured[i]),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ]),
+          )),
+
+          // ── Category chips ───────────────────────────────
           SliverToBoxAdapter(child: SizedBox(
             height: 56,
             child: ListView.separated(
@@ -93,7 +129,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             ),
           )),
 
-          // Places list
+          // ── Section label ────────────────────────────────
+          SliverToBoxAdapter(child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text('All Places', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          )),
+
+          // ── Places list ──────────────────────────────────
           placesAsync.when(
             loading: () => SliverList(delegate: SliverChildBuilderDelegate(
               (_, i) => _ShimmerCard(), childCount: 6)),
@@ -124,6 +166,74 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 }
 
+// ── Featured card ────────────────────────────────────────────
+class _FeaturedCard extends StatelessWidget {
+  final Place place;
+  const _FeaturedCard({required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.push('/place/${place.id}'),
+      child: Container(
+        width: 160,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 4))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(children: [
+            // Background image
+            place.coverImageUrl != null
+              ? CachedNetworkImage(imageUrl: place.coverImageUrl!, height: 200, width: 160, fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(color: Colors.grey.shade300),
+                  errorWidget: (_, __, ___) => Container(color: Colors.grey.shade300, child: const Icon(Icons.storefront, color: Colors.grey)))
+              : Container(height: 200, width: 160, color: Colors.grey.shade300,
+                  child: const Icon(Icons.storefront, size: 48, color: Colors.grey)),
+
+            // Gradient overlay
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black.withOpacity(0.75)]),
+            ))),
+
+            // Content
+            Positioned(bottom: 0, left: 0, right: 0, child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(place.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
+                Row(children: [
+                  const Icon(Icons.star, color: AppTheme.gold, size: 13),
+                  const SizedBox(width: 3),
+                  Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 4),
+                  Text('(${place.reviewCount})', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                ]),
+              ]),
+            )),
+
+            // Category badge
+            Positioned(top: 10, left: 10, child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+              child: Text(_catEmoji(place.category), style: const TextStyle(fontSize: 14)),
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  String _catEmoji(String cat) => AppConstants.placeCategories
+    .firstWhere((c) => c['value'] == cat, orElse: () => {'emoji': '📌'})['emoji']!;
+}
+
+// ── Regular place card ───────────────────────────────────────
 class PlaceCard extends StatelessWidget {
   final Place place;
   const PlaceCard({super.key, required this.place});
@@ -147,7 +257,8 @@ class PlaceCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(place.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(place.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                   child: Text(_catLabel(place.category), style: const TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w600))),
@@ -157,12 +268,14 @@ class PlaceCard extends StatelessWidget {
                 Row(children: [
                   const Icon(Icons.location_on_outlined, size: 14, color: Colors.grey),
                   const SizedBox(width: 4),
-                  Expanded(child: Text(place.address!, style: const TextStyle(color: Colors.grey, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(place.address!, style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ]),
               ],
               const SizedBox(height: 10),
               Row(children: [
-                RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 16, itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
+                RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 16,
+                  itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
                 const SizedBox(width: 6),
                 Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'}', style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
@@ -177,12 +290,41 @@ class PlaceCard extends StatelessWidget {
 
   String _catLabel(String cat) => AppConstants.placeCategories
     .firstWhere((c) => c['value'] == cat, orElse: () => {'label': cat})['label']!;
-
   Widget _placeholderImage() => Container(height: 180, color: Colors.grey.shade200,
     child: const Center(child: Icon(Icons.storefront, size: 48, color: Colors.grey)));
   Widget _shimmerBox(double h) => Container(height: h, color: Colors.grey.shade300);
 }
 
+// ── Featured shimmer ─────────────────────────────────────────
+class _FeaturedShimmer extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        child: Shimmer.fromColors(
+          baseColor: Colors.grey.shade300, highlightColor: Colors.grey.shade100,
+          child: Container(height: 20, width: 100, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8))),
+        ),
+      ),
+      SizedBox(
+        height: 200,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: 3,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (_, __) => Shimmer.fromColors(
+            baseColor: Colors.grey.shade300, highlightColor: Colors.grey.shade100,
+            child: Container(width: 160, height: 200, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16))),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ── Regular shimmer card ─────────────────────────────────────
 class _ShimmerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

@@ -46,4 +46,32 @@ class EventRepository {
     );
     return supabase.storage.from('event-covers').getPublicUrl(path);
   }
+  Future<List<Event>> searchEvents({required String query, int limit = 20}) async {
+  final data = await supabase
+      .from('events')
+      .select('*, profiles!organizer_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+      .eq('status', 'approved')
+      .ilike('title', '%$query%')
+      .order('starts_at', ascending: true)
+      .limit(limit);
+  return data.map((j) => Event.fromJson(j)).toList();
+}
+Future<List<Event>> getFilteredEvents({
+  String? category,
+  DateTime? from,
+  DateTime? to,
+  int limit = 50,
+}) async {
+  var q = supabase
+      .from('events')
+      .select('*, profiles!organizer_id(display_name,avatar_url), claimed_by_profile:profiles!claimed_by(display_name,avatar_url)')
+      .eq('status', 'approved');
+
+  if (category != null) q = q.eq('category', category);
+  if (from != null) q = q.gte('starts_at', from.toIso8601String());
+  if (to != null) q = q.lte('starts_at', to.toIso8601String());
+
+  final data = await q.order('starts_at', ascending: true).limit(limit);
+  return data.map((j) => Event.fromJson(j)).toList();
+}
 }
