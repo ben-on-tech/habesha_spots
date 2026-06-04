@@ -35,13 +35,13 @@ class ReportRepository {
   }
 
   Future<List<Map<String, dynamic>>> getPendingReports() async {
-    final data = await supabase
-        .from('reports')
-        .select('*, reporter:profiles!reporter_id(display_name), places(name), events(title), reviews(body, rating)')
-        .eq('status', 'pending')
-        .order('created_at', ascending: true);
-    return List<Map<String, dynamic>>.from(data);
-  }
+  final data = await supabase
+      .from('reports')
+      .select('*, reporter:profiles!reporter_id(display_name), places(name), events(title), reviews(id, body, rating, place_id)')
+      .eq('status', 'pending')
+      .order('created_at', ascending: true);
+  return List<Map<String, dynamic>>.from(data);
+}
 
   Future<void> dismissReport(String reportId) async {
     await supabase.from('reports').update({'status': 'dismissed'}).eq('id', reportId);
@@ -50,4 +50,18 @@ class ReportRepository {
   Future<void> markReviewed(String reportId) async {
     await supabase.from('reports').update({'status': 'reviewed'}).eq('id', reportId);
   }
+  Future<void> deleteReportedPlace(String reportId, String placeId) async {
+  await supabase.from('places').delete().eq('id', placeId);
+  await supabase.from('reports').update({'status': 'reviewed'}).eq('id', reportId);
+}
+
+Future<void> deleteReportedEvent(String reportId, String eventId) async {
+  await supabase.from('events').delete().eq('id', eventId);
+  await supabase.from('reports').update({'status': 'reviewed'}).eq('id', reportId);
+}
+
+Future<void> deleteReportedReview(String reportId, String reviewId) async {
+  await supabase.from('reviews').delete().eq('id', reviewId);
+  await supabase.from('reports').update({'status': 'reviewed'}).eq('id', reportId);
+}
 }

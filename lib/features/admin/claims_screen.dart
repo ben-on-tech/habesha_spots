@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/repositories/claim_repository.dart';
 import '../../core/repositories/report_repository.dart';
+import 'package:go_router/go_router.dart';
 
 final pendingClaimsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingClaims();
@@ -418,59 +419,186 @@ class _ClaimTile extends ConsumerWidget {
       content: Text('Claim rejected.'), backgroundColor: Colors.red));
   }
 }
+
+
 class _ReportTile extends ConsumerWidget {
   final Map<String, dynamic> report;
   final VoidCallback onAction;
   const _ReportTile({required this.report, required this.onAction});
+  void _navigate(BuildContext context) {
+  final placeId  = report['place_id'];
+  final eventId  = report['event_id'];
+  final reviewId = report['review_id'];
 
+  if (placeId != null) {
+    context.push('/place/$placeId');
+  } else if (eventId != null) {
+    context.push('/event/$eventId');
+  } else if (reviewId != null) {
+    // For reviews we navigate to the place it belongs to
+    final place = report['reviews']?['place_id'];
+    if (place != null) context.push('/place/$place');
+  }
+}
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reporter = report['reporter'];
-    final name = reporter?['display_name'] ?? 'Unknown';
-    final placeName = report['places']?['name'];
+    final reporter   = report['reporter'];
+    final name       = reporter?['display_name'] ?? 'Unknown';
+    final placeName  = report['places']?['name'];
     final eventTitle = report['events']?['title'];
     final reviewBody = report['reviews']?['body'];
-    final target = placeName ?? eventTitle ?? (reviewBody != null ? 'Review: "$reviewBody"' : 'Unknown');
-    final type = (report['type'] as String).toUpperCase();
+    final reviewRating = report['reviews']?['rating'];
+    final target  = placeName ?? eventTitle ?? (reviewBody != null ? '"$reviewBody"' : 'Unknown');
+    final type    = (report['type'] as String).toUpperCase();
+    final isPlace  = placeName != null;
+    final isEvent  = eventTitle != null;
+    final isReview = reviewBody != null;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+    return GestureDetector(
+      onTap: () => _navigate(context),
+      child: Card(
+      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Header
           Row(children: [
             const Icon(Icons.flag, color: Colors.red, size: 16),
             const SizedBox(width: 8),
-            Expanded(child: Text('$type reported by $name',
+            Expanded(child: Text('Reported by $name',
               style: const TextStyle(fontWeight: FontWeight.w600))),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
-              child: Text(type, style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(6)),
+              child: Text(type,
+                style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 12),
+
+          // What was reported
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(isReview ? 'Review content:' : isPlace ? 'Place:' : 'Event:',
+                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(height: 4),
+              Text(target, style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (isReview && reviewRating != null) ...[
+                const SizedBox(height: 4),
+                Row(children: List.generate(5, (i) => Icon(
+                  Icons.star, size: 14,
+                  color: i < (reviewRating as int) ? Colors.amber : Colors.grey.shade300))),
+              ],
+            ]),
+          ),
+          const SizedBox(height: 10),
+
+          // Reason
+          Row(children: [
+            const Icon(Icons.info_outline, size: 14, color: Colors.grey),
+            const SizedBox(width: 6),
+            Expanded(child: Text('Reason: ${report['reason']}',
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 13))),
+          ]),
+          const SizedBox(height: 16),
+
+          // Action buttons
+          // Row 1: Dismiss + Mark Reviewed
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(
+              onPressed: () => _dismiss(context, ref),
+              icon: const Icon(Icons.check_circle_outline, size: 16),
+              label: const Text('Dismiss'),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: OutlinedButton.icon(
+              onPressed: () => _markReviewed(context, ref),
+              icon: const Icon(Icons.visibility_outlined, size: 16),
+              label: const Text('Reviewed'),
+            )),
           ]),
           const SizedBox(height: 8),
-          Text('Target: $target', style: const TextStyle(fontWeight: FontWeight.w500)),
-          const SizedBox(height: 4),
-          Text('Reason: ${report['reason']}', style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: OutlinedButton(
-              onPressed: () async {
-                await ref.read(reportRepoProvider).dismissReport(report['id']);
-                onAction();
-              },
-              child: const Text('Dismiss'),
+
+          // Row 2: Delete action (red, only if content still exists)
+          if (isPlace || isEvent || isReview)
+            SizedBox(width: double.infinity, child: ElevatedButton.icon(
+              onPressed: () => _confirmDelete(context, ref),
+              icon: const Icon(Icons.delete_outline, color: Colors.white, size: 16),
+              label: Text('Delete ${isReview ? 'Review' : isPlace ? 'Place' : 'Event'}'),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             )),
-            const SizedBox(width: 12),
-            Expanded(child: ElevatedButton(
-              onPressed: () async {
-                await ref.read(reportRepoProvider).markReviewed(report['id']);
-                onAction();
-              },
-              child: const Text('Mark Reviewed'),
-            )),
-          ]),
         ]),
+      ),),
+    );
+  }
+
+  
+  Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
+    await ref.read(reportRepoProvider).dismissReport(report['id']);
+    onAction();
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Report dismissed.')));
+  }
+
+  Future<void> _markReviewed(BuildContext context, WidgetRef ref) async {
+    await ref.read(reportRepoProvider).markReviewed(report['id']);
+    onAction();
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Marked as reviewed.')));
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final isPlace  = report['places'] != null;
+    final isEvent  = report['events'] != null;
+    final isReview = report['reviews'] != null;
+    final label    = isReview ? 'review' : isPlace ? 'place' : 'event';
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete this $label?'),
+        content: Text('This will permanently delete the $label. This cannot be undone.'),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        Row(children: [
+          Expanded(child: OutlinedButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          )),
+          const SizedBox(width: 12),
+          Expanded(child: ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete'),
+          )),
+        ]),
+      ],
       ),
     );
+
+    if (confirm != true) return;
+
+    try {
+      final repo = ref.read(reportRepoProvider);
+      if (isPlace) {
+        await repo.deleteReportedPlace(report['id'], report['place_id']);
+      } else if (isEvent) {
+        await repo.deleteReportedEvent(report['id'], report['event_id']);
+      } else if (isReview) {
+        await repo.deleteReportedReview(report['id'], report['review_id']);
+      }
+      onAction();
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('✅ ${label[0].toUpperCase()}${label.substring(1)} deleted.'),
+        backgroundColor: AppTheme.primary));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+    }
   }
 }
