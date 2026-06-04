@@ -5,11 +5,20 @@ import '../../../app/theme.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/repositories/profile_repository.dart';
 import '../../../core/supabase_client.dart';
+import '../../../features/places/screens/home_screen.dart';
+import '../../../features/events/screens/events_screen.dart';
+import '../../../features/places/screens/my_listings_screen.dart';
+import '../../../features/events/screens/my_events_screen.dart';
+import '../../../features/profile/screens/my_reviews_screen.dart';
+import '../../../features/profile/screens/saved_screen.dart';
+import '../../../features/admin/claims_screen.dart';
 
 final profileProvider = FutureProvider<UserProfile>((ref) async {
+  // Small delay to ensure auth session is ready
+  final uid = supabase.auth.currentUser?.id;
+  if (uid == null) throw Exception('Not authenticated');
   return ref.read(profileRepoProvider).getMyProfile();
 });
-
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
   @override
@@ -20,9 +29,15 @@ class ProfileScreen extends ConsumerWidget {
         IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => context.push('/profile/edit')),
       ]),
       body: profileAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (profile) => ListView(padding: const EdgeInsets.all(20), children: [
+  loading: () => const Center(child: CircularProgressIndicator()),
+  error: (e, _) {
+    // If error is null value, try refreshing automatically
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.refresh(profileProvider);
+    });
+    return const Center(child: CircularProgressIndicator());
+  },
+  data: (profile) => ListView(padding: const EdgeInsets.all(20), children: [
           Center(child: Column(children: [
             CircleAvatar(radius: 48,
               backgroundImage: profile.avatarUrl != null ? NetworkImage(profile.avatarUrl!) : null,
@@ -48,14 +63,27 @@ class ProfileScreen extends ConsumerWidget {
               () => context.push('/admin/claims')),
           ],
           const Divider(height: 32),
+          _ActionTile(Icons.bookmark_outline, 'Saved', () => context.push('/saved')),
           _ActionTile(Icons.storefront_outlined, 'My Listings', () => context.push('/my-listings')),
           _ActionTile(Icons.event_outlined, 'My Events', () => context.push('/my-events')),
           _ActionTile(Icons.rate_review_outlined, 'My Reviews', () => context.push('/my-reviews')),
           const Divider(height: 32),
           _ActionTile(Icons.logout, 'Sign Out', () async {
-            await supabase.auth.signOut();
-            if (context.mounted) context.go('/auth/login');
-          }, color: Colors.red),
+  await supabase.auth.signOut();
+  ref.invalidate(profileProvider);
+  ref.invalidate(placesProvider);
+  ref.invalidate(featuredPlacesProvider);
+  ref.invalidate(eventsProvider);
+  ref.invalidate(myListingsProvider);
+  ref.invalidate(myEventsProvider);
+  ref.invalidate(myReviewsProvider);
+  ref.invalidate(savedPlacesProvider);
+  ref.invalidate(savedEventsProvider);
+  ref.invalidate(pendingClaimsProvider);
+  ref.invalidate(pendingPlacesProvider);
+  ref.invalidate(pendingEventsProvider);
+  if (context.mounted) context.go('/auth/login');
+},color:Colors.red),
         ]),
       ),
     );

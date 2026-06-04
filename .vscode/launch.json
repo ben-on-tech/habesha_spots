@@ -5,7 +5,6 @@
       "name": "habesha_spots",
       "request": "launch",
       "type": "dart",
-        "deviceId": "chrome",
       "args": [
         "--dart-define-from-file=.env"
       ]

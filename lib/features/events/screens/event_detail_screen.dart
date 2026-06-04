@@ -8,6 +8,10 @@ import '../../../core/models/event.dart';
 import '../../../core/repositories/event_repository.dart';
 import '../../../core/repositories/claim_repository.dart';
 import '../../../core/supabase_client.dart';
+import '../../../core/widgets/bookmark_button.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../core/repositories/report_repository.dart';
+import '../../../core/widgets/report_button.dart';
 
 final eventDetailProvider = FutureProvider.family<Event, String>((ref, id) async {
   return ref.read(eventRepoProvider).getById(id);
@@ -38,6 +42,23 @@ class _EventDetailView extends StatelessWidget {
       body: CustomScrollView(slivers: [
         SliverAppBar(
           expandedHeight: 240, pinned: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.share_outlined, color: Colors.white),
+              onPressed: () {
+                final fmt = DateFormat('EEE, MMM d • h:mm a');
+                Share.share(
+                  '🎉 ${event.title} — Habesha Spots\n\n'
+                  '📅 ${fmt.format(event.startsAt)}\n'
+                  '${event.venueName != null ? '📍 ${event.venueName}\n' : ''}'
+                  '${event.isFree ? '✅ Free Entry' : '💰 ${event.priceLabel ?? 'Paid'}'}\n\n'
+                  '${event.registrationUrl ?? ''}',
+                );
+              },
+            ),
+            ReportButton(eventId: event.id, color: Colors.white),
+            BookmarkButton(eventId: event.id, color: Colors.white),
+          ],
           flexibleSpace: FlexibleSpaceBar(
             background: event.coverImageUrl != null
               ? CachedNetworkImage(imageUrl: event.coverImageUrl!, fit: BoxFit.cover)

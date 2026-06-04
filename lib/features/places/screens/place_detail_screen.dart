@@ -13,6 +13,9 @@ import '../../../core/repositories/claim_repository.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'home_screen.dart';
+import '../../../core/widgets/bookmark_button.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../core/widgets/report_button.dart';
 
 final placeDetailProvider = FutureProvider.family<Place, String>((ref, id) async {
   return ref.read(placeRepoProvider).getById(id);
@@ -62,7 +65,19 @@ class _PlaceDetailView extends ConsumerWidget {
         SliverAppBar(
           expandedHeight: 260,
           pinned: true,
+          
           actions: [
+            IconButton(
+              icon: const Icon(Icons.share_outlined, color: Colors.white),
+              onPressed: () => Share.share(
+                '🏪 Check out ${place.name} on Habesha Spots!\n\n'
+                '${place.category} • ${place.city}\n'
+                '${place.address ?? ''}\n\n'
+                '⭐ ${place.avgRating?.toStringAsFixed(1) ?? '0.0'} (${place.reviewCount} reviews)',
+              ),
+            ),
+            ReportButton(placeId: place.id, color: Colors.white),
+            BookmarkButton(placeId: place.id, color: Colors.white),
             if (_canEdit(place))
               IconButton(
                 icon: const Icon(Icons.edit_outlined, color: Colors.white),
@@ -92,6 +107,7 @@ class _PlaceDetailView extends ConsumerWidget {
             const SizedBox(height: 8),
             Row(children: [
               RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 18, itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
+              
               const SizedBox(width: 8),
               Expanded(child: Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'} (${place.reviewCount} reviews)',
                 style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
@@ -238,6 +254,7 @@ class _ReviewTile extends StatelessWidget {
             Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(timeago.format(review.createdAt), style: const TextStyle(color: Colors.grey, fontSize: 12)),
           ])),
+          ReportButton(reviewId: review.id),
           RatingBarIndicator(rating: review.rating.toDouble(), itemSize: 14, itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
         ]),
         if (review.body != null) ...[

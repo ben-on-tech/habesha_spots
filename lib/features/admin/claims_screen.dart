@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/repositories/claim_repository.dart';
+import '../../core/repositories/report_repository.dart';
 
 final pendingClaimsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingClaims();
@@ -11,6 +12,9 @@ final pendingPlacesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) a
 });
 final pendingEventsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingEvents();
+});
+final pendingReportsProvider = FutureProvider<List<Map<String,dynamic>>>((ref) async {
+  return ref.read(reportRepoProvider).getPendingReports();
 });
 
 class ClaimsScreen extends ConsumerStatefulWidget {
@@ -26,7 +30,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    _tabs = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -39,6 +43,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
     ref.refresh(pendingClaimsProvider);
     ref.refresh(pendingPlacesProvider);
     ref.refresh(pendingEventsProvider);
+    ref.invalidate(pendingReportsProvider);
   }
 
   @override
@@ -60,6 +65,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             Tab(child: _TabLabel('Places', placesCount)),
             Tab(child: _TabLabel('Events', eventsCount)),
             Tab(child: _TabLabel('Claims', claimCount)),
+            Tab(child: _TabLabel('Reports', ref.watch(pendingReportsProvider).value?.length ?? 0)),
           ],
         ),
       ),
@@ -97,6 +103,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
                   ),
                 ),
           ),
+          
 
           // ── Claims tab ──────────────────────────────────
           claims.when(
@@ -113,6 +120,20 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
                   ),
                 ),
           ),
+          // ── Reports tab ─────────────────────────────────
+Consumer(builder: (_, ref, __) {
+  final reports = ref.watch(pendingReportsProvider);
+  return reports.when(
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (e, _) => Center(child: Text('Error: $e')),
+    data: (list) => list.isEmpty
+      ? _EmptyState('No pending reports', Icons.flag_outlined)
+      : ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: list.length,
+          itemBuilder: (_, i) => _ReportTile(report: list[i], onAction: _refreshAll)),
+  );
+}),
         ],
       ),
     );
@@ -395,5 +416,61 @@ class _ClaimTile extends ConsumerWidget {
     onAction();
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content: Text('Claim rejected.'), backgroundColor: Colors.red));
+  }
+}
+class _ReportTile extends ConsumerWidget {
+  final Map<String, dynamic> report;
+  final VoidCallback onAction;
+  const _ReportTile({required this.report, required this.onAction});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reporter = report['reporter'];
+    final name = reporter?['display_name'] ?? 'Unknown';
+    final placeName = report['places']?['name'];
+    final eventTitle = report['events']?['title'];
+    final reviewBody = report['reviews']?['body'];
+    final target = placeName ?? eventTitle ?? (reviewBody != null ? 'Review: "$reviewBody"' : 'Unknown');
+    final type = (report['type'] as String).toUpperCase();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.flag, color: Colors.red, size: 16),
+            const SizedBox(width: 8),
+            Expanded(child: Text('$type reported by $name',
+              style: const TextStyle(fontWeight: FontWeight.w600))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
+              child: Text(type, style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 8),
+          Text('Target: $target', style: const TextStyle(fontWeight: FontWeight.w500)),
+          const SizedBox(height: 4),
+          Text('Reason: ${report['reason']}', style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: OutlinedButton(
+              onPressed: () async {
+                await ref.read(reportRepoProvider).dismissReport(report['id']);
+                onAction();
+              },
+              child: const Text('Dismiss'),
+            )),
+            const SizedBox(width: 12),
+            Expanded(child: ElevatedButton(
+              onPressed: () async {
+                await ref.read(reportRepoProvider).markReviewed(report['id']);
+                onAction();
+              },
+              child: const Text('Mark Reviewed'),
+            )),
+          ]),
+        ]),
+      ),
+    );
   }
 }
