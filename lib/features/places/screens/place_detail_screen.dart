@@ -158,17 +158,22 @@ class _PlaceDetailView extends ConsumerWidget {
         reviewsAsync.when(
           loading: () => const SliverToBoxAdapter(child: Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))),
           error: (e, _) => SliverToBoxAdapter(child: Text('Error: $e')),
-          data: (reviews) => reviews.isEmpty
-            ? const SliverToBoxAdapter(child: Center(child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text('No reviews yet. Be the first!', style: TextStyle(color: Colors.grey)))))
-            : SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                sliver: SliverList(delegate: SliverChildBuilderDelegate(
-                  (ctx, i) => _ReviewTile(review: reviews[i], currentUserId: uid),
-                  childCount: reviews.length,
-                )),
-              ),
+          data: (reviews) {
+  // Deduplicate by review id just in case
+  final seen = <String>{};
+  final unique = reviews.where((r) => seen.add(r.id)).toList();
+  return unique.isEmpty
+    ? const SliverToBoxAdapter(child: Center(child: Padding(
+        padding: EdgeInsets.all(32),
+        child: Text('No reviews yet. Be the first!', style: TextStyle(color: Colors.grey)))))
+    : SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+        sliver: SliverList(delegate: SliverChildBuilderDelegate(
+          (ctx, i) => _ReviewTile(review: unique[i], currentUserId: uid),
+          childCount: unique.length,
+        )),
+      );
+},
         ),
       ]),
     );
@@ -177,6 +182,9 @@ class _PlaceDetailView extends ConsumerWidget {
   void _showReviewSheet(BuildContext context, WidgetRef ref) {
   int rating = 5;
   final body = TextEditingController();
+  XFile? photo;
+  String? photoUrl;
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -195,19 +203,61 @@ class _PlaceDetailView extends ConsumerWidget {
           const SizedBox(height: 16),
           TextField(
             controller: body,
-            maxLines: 4,
+            maxLines: 3,
             decoration: const InputDecoration(hintText: 'Share your experience...'),
           ),
+          const SizedBox(height: 12),
+
+          // Photo picker
+          GestureDetector(
+            onTap: () async {
+              final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
+              if (f != null) ss(() => photo = f);
+            },
+            child: Container(
+              height: photo != null ? 140 : 52,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300)),
+              child: photo != null
+                ? Stack(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(photo!.path, height: 140, width: double.infinity, fit: BoxFit.cover)),
+                    Positioned(top: 6, right: 6, child: GestureDetector(
+                      onTap: () => ss(() => photo = null),
+                      child: Container(
+                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                        padding: const EdgeInsets.all(4),
+                        child: const Icon(Icons.close, color: Colors.white, size: 14)),
+                    )),
+                  ])
+                : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.add_photo_alternate_outlined, color: Colors.grey),
+                    const SizedBox(width: 8),
+                    Text('Add a photo (optional)', style: TextStyle(color: Colors.grey.shade600)),
+                  ]),
+            ),
+          ),
           const SizedBox(height: 16),
+
           ElevatedButton(
             onPressed: () async {
               try {
+                if (photo != null) {
+                  final bytes = await photo!.readAsBytes();
+                  photoUrl = await ref.read(placeRepoProvider).uploadReviewPhoto(place.id, bytes);
+                }
                 await ref.read(placeRepoProvider).upsertReview(
-                  place.id, rating, body.text.isEmpty ? null : body.text);
+                  place.id, rating,
+                  body.text.isEmpty ? null : body.text,
+                  photoUrl: photoUrl,
+                );
                 if (ctx.mounted) Navigator.pop(ctx);
                 ref.refresh(reviewsProvider(place.id));
                 ref.refresh(placeDetailProvider(place.id));
-                ref.invalidate(placesProvider('all'));
               } catch (e) {
                 if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
                   SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
@@ -258,9 +308,15 @@ class _ReviewTile extends StatelessWidget {
           RatingBarIndicator(rating: review.rating.toDouble(), itemSize: 14, itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
         ]),
         if (review.body != null) ...[
-          const SizedBox(height: 8),
-          Text(review.body!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
-        ],
+  const SizedBox(height: 8),
+  Text(review.body!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
+],
+if (review.photoUrl != null) ...[
+  const SizedBox(height: 10),
+  ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: Image.network(review.photoUrl!, height: 180, width: double.infinity, fit: BoxFit.cover)),
+],
       ]),
     ));
   }

@@ -20,6 +20,7 @@ import '../features/events/screens/my_events_screen.dart';
 import '../features/places/screens/edit_place_screen.dart';
 import '../features/profile/screens/my_reviews_screen.dart';
 import '../features/profile/screens/saved_screen.dart';
+import '../features/auth/screens/phone_auth_screen.dart';
 
 // in routes:
 
@@ -39,6 +40,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/auth/login',    builder: (_, __) => const LoginScreen()),
     GoRoute(path: '/auth/register', builder: (_, __) => const RegisterScreen()),
     GoRoute(path: '/auth/role',     builder: (_, __) => const RoleSelectScreen()),
+    GoRoute(path: '/auth/phone', builder: (_, __) => const PhoneAuthScreen()),
     GoRoute(path: '/admin/claims', builder: (_, __) => const ClaimsScreen()),
     GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen()),
     GoRoute(path: '/my-events',   builder: (_, __) => const MyEventsScreen()),

@@ -61,14 +61,17 @@ final data = await q.order('created_at', ascending: false).range(offset, offset 
     return d != null ? Review.fromJson(d) : null;
   }
 
-  Future<void> upsertReview(String placeId, int rating, String? body) async {
-    final uid = supabase.auth.currentUser!.id;
-    await supabase.from('reviews').upsert({
-      'place_id': placeId, 'user_id': uid, 'rating': rating, 'body': body,
-      'updated_at': DateTime.now().toIso8601String(),
-    }, onConflict: 'place_id,user_id');
-  }
-
+  Future<void> upsertReview(String placeId, int rating, String? body, {String? photoUrl}) async {
+  final uid = supabase.auth.currentUser!.id;
+  await supabase.from('reviews').upsert({
+    'place_id': placeId,
+    'user_id': uid,
+    'rating': rating,
+    'body': body,
+    if (photoUrl != null) 'photo_url': photoUrl,
+    'updated_at': DateTime.now().toIso8601String(),
+  }, onConflict: 'place_id,user_id');
+}
   Future<void> deleteReview(String reviewId) async {
     await supabase.from('reviews').delete().eq('id', reviewId);
   }
@@ -103,5 +106,14 @@ Future<List<Place>> getFeaturedPlaces({int limit = 5}) async {
       .order('review_count', ascending: false)
       .limit(limit);
   return data.map((j) => Place.fromJson(j)).toList();
+}
+Future<String> uploadReviewPhoto(String placeId, List<int> bytes) async {
+  final uid = supabase.auth.currentUser!.id;
+  final path = 'reviews/$placeId/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
+  await supabase.storage.from('place-photos').uploadBinary(
+    path, Uint8List.fromList(bytes),
+    fileOptions: FileOptions(contentType: 'image/jpeg'),
+  );
+  return supabase.storage.from('place-photos').getPublicUrl(path);
 }
 }
