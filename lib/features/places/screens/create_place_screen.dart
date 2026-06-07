@@ -7,6 +7,8 @@ import '../../../app/theme.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/widgets/map_picker_screen.dart';
+import 'package:latlong2/latlong.dart';
 
 class CreatePlaceScreen extends ConsumerStatefulWidget {
   const CreatePlaceScreen({super.key});
@@ -24,6 +26,8 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   String _category = 'food';
   XFile? _image;
   bool _loading = false;
+  double? _lat;
+  double? _lng;
 
   Future<void> _pickImage() async {
   final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
@@ -43,6 +47,8 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
         'category': _category, 'address': _addr.text.isEmpty ? null : _addr.text.trim(),
         'city': _city.text.trim(), 'phone': _phone.text.isEmpty ? null : _phone.text.trim(),
         'website': _web.text.isEmpty ? null : _web.text.trim(),
+        if (_lat != null) 'lat': _lat,
+        if (_lng != null) 'lng': _lng,
       });
       if (_image != null) {
         final bytes = await _image!.readAsBytes();
@@ -77,10 +83,13 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
                 color: Colors.grey.shade200, borderRadius: BorderRadius.circular(16),
                 image: _image != null ? DecorationImage(image: NetworkImage(_image!.path), fit: BoxFit.cover) : null),
               child: _image == null ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.add_photo_alternate, size: 48, color: Colors.grey),
-                const SizedBox(height: 8),
-                Text('Tap to add cover photo', style: TextStyle(color: Colors.grey.shade600)),
-              ]) : null),
+  const Icon(Icons.add_photo_alternate, size: 48, color: Colors.grey),
+  const SizedBox(height: 8),
+  Text('Tap to add cover photo', 
+    style: TextStyle(color: Colors.grey.shade600),
+    textAlign: TextAlign.center,
+    overflow: TextOverflow.ellipsis),
+]) : null),
           ),
           const SizedBox(height: 20),
 
@@ -106,7 +115,31 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
 
           TextFormField(controller: _addr, decoration: const InputDecoration(labelText: 'Address', prefixIcon: Icon(Icons.location_on_outlined))),
           const SizedBox(height: 12),
-
+          const SizedBox(height: 12),
+GestureDetector(
+  onTap: () async {
+    final result = await Navigator.push<LatLng>(context,
+      MaterialPageRoute(builder: (_) => MapPickerScreen(initialLat: _lat, initialLng: _lng)));
+    if (result != null) setState(() { _lat = result.latitude; _lng = result.longitude; });
+  },
+  child: Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.grey.shade100,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: _lat != null ? AppTheme.primary : Colors.transparent)),
+    child: Row(children: [
+      Icon(Icons.map_outlined, color: _lat != null ? AppTheme.primary : Colors.grey),
+      const SizedBox(width: 12),
+      Expanded(child: Text(
+        _lat != null ? '📍 Location pinned' : 'Pin location on map (optional)',
+        style: TextStyle(color: _lat != null ? AppTheme.primary : Colors.grey, fontWeight: _lat != null ? FontWeight.w600 : null))),
+      if (_lat != null) GestureDetector(
+        onTap: () => setState(() { _lat = null; _lng = null; }),
+        child: const Icon(Icons.close, color: Colors.grey, size: 18)),
+    ]),
+  ),
+),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'Phone Number', prefixIcon: Icon(Icons.phone_outlined))),
           const SizedBox(height: 12),

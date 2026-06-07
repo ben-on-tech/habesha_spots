@@ -16,6 +16,8 @@ import 'home_screen.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/widgets/report_button.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 final placeDetailProvider = FutureProvider.family<Place, String>((ref, id) async {
   return ref.read(placeRepoProvider).getById(id);
@@ -141,6 +143,37 @@ class _PlaceDetailView extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(place.description!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6, color: Colors.grey.shade700)),
             ],
+            if (place.lat != null && place.lng != null) ...[
+  const SizedBox(height: 20),
+  Text('Location', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+  const SizedBox(height: 8),
+  ClipRRect(
+    borderRadius: BorderRadius.circular(16),
+    child: SizedBox(
+      height: 180,
+      child: FlutterMap(
+        options: MapOptions(
+          initialCenter: LatLng(place.lat!, place.lng!),
+          initialZoom: 15,
+          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.example.habesha_spots',
+          ),
+          MarkerLayer(markers: [
+            Marker(
+              point: LatLng(place.lat!, place.lng!),
+              width: 48, height: 48,
+              child: const Icon(Icons.location_pin, color: AppTheme.primary, size: 48),
+            ),
+          ]),
+        ],
+      ),
+    ),
+  ),
+],
             const SizedBox(height: 24),
             _PhotoGallery(place: place),
             const SizedBox(height: 24),

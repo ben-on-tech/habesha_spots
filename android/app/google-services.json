@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "915444698787",
+    "project_id": "dspot-29904",
+    "storage_bucket": "dspot-29904.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:915444698787:android:2b1d546d227b8e0c2db916",
+        "android_client_info": {
+          "package_name": "com.example.habesha_spots"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmLu--YsUc9DseqwHaA6YJlVkbEaV9_tg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

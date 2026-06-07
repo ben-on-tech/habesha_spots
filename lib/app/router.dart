@@ -21,19 +21,34 @@ import '../features/places/screens/edit_place_screen.dart';
 import '../features/profile/screens/my_reviews_screen.dart';
 import '../features/profile/screens/saved_screen.dart';
 import '../features/auth/screens/phone_auth_screen.dart';
+import '../features/auth/screens/onboarding_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../core/utils/notification_service.dart';
+import '../features/places/screens/nearby_screen.dart';
 
 // in routes:
 
 
 final routerProvider = Provider<GoRouter>((ref) => GoRouter(
   initialLocation: '/',
- redirect: (context, state) {
+ redirect: (context, state) async {
   final session = Supabase.instance.client.auth.currentSession;
   final isAuth = session != null;
   final isAuthRoute = state.matchedLocation.startsWith('/auth');
-  if (!isAuth && !isAuthRoute) return '/auth/login';
-  // Allow the role screen even when authenticated
+  final isOnboarding = state.matchedLocation == '/onboarding';
+
+  final prefs = await SharedPreferences.getInstance();
+  final onboardingDone = prefs.getBool('onboarding_done') ?? false;
+
+  if (!onboardingDone && !isOnboarding) return '/onboarding';
+  if (!isAuth && !isAuthRoute && !isOnboarding) return '/auth/login';
   if (isAuth && isAuthRoute && state.matchedLocation != '/auth/role') return '/';
+
+  // Initialize notifications when user is authenticated
+  if (isAuth) {
+    NotificationService().initialize();
+  }
+
   return null;
 },
   routes: [
@@ -47,6 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/my-reviews', builder: (_, __) => const MyReviewsScreen()),
     GoRoute(path: '/place/:id/edit', builder: (_, s) => EditPlaceScreen(placeId: s.pathParameters['id']!)),
     GoRoute(path: '/saved', builder: (_, __) => const SavedScreen()),
+    GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+    GoRoute(path: '/nearby', builder: (_, __) => const NearbyScreen()),
     ShellRoute(
       builder: (_, __, child) => ShellScreen(child: child),
       routes: [

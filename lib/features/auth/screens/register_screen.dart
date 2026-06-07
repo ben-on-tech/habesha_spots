@@ -58,7 +58,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
       idToken: idToken,
       accessToken: accessToken,
     );
-    if (mounted) context.go('/');
+    if (mounted) {
+  // Check if this is a new user by checking if they have a role set
+  final uid = supabase.auth.currentUser?.id;
+  if (uid != null) {
+    final profile = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', uid)
+        .single();
+    final role = profile['role'];
+    // If role is still default 'user' and display_name suggests new signup
+    // check if profile was just created (within last 10 seconds)
+    final createdAt = await supabase
+        .from('profiles')
+        .select('created_at')
+        .eq('id', uid)
+        .single();
+    final created = DateTime.parse(createdAt['created_at']);
+    final isNew = DateTime.now().difference(created).inSeconds < 30;
+    if (isNew) {
+      context.go('/auth/role');
+    } else {
+      context.go('/');
+    }
+  }
+}
   } catch (e) {
     debugPrint('GOOGLE ERROR: $e');
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(

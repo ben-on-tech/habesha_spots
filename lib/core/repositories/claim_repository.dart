@@ -37,15 +37,7 @@ class ClaimRepository {
     return List<Map<String, dynamic>>.from(data);
   }
 
-  Future<void> approveClaim(String claimId, {String? placeId, String? eventId, required String claimantId}) async {
-    await supabase.from('claims').update({'status': 'approved'}).eq('id', claimId);
-    if (placeId != null) {
-      await supabase.from('places').update({'claimed_by': claimantId}).eq('id', placeId);
-    }
-    if (eventId != null) {
-      await supabase.from('events').update({'claimed_by': claimantId}).eq('id', eventId);
-    }
-  }
+  
 
   Future<void> rejectClaim(String claimId) async {
     await supabase.from('claims').update({'status': 'rejected'}).eq('id', claimId);
@@ -68,12 +60,109 @@ class ClaimRepository {
         .order('created_at', ascending: true);
     return List<Map<String, dynamic>>.from(data);
   }
-
   Future<void> updatePlaceStatus(String placeId, String status) async {
-    await supabase.from('places').update({'status': status}).eq('id', placeId);
+  await supabase.from('places').update({'status': status}).eq('id', placeId);
+
+  // Notify place owner
+  final place = await supabase.from('places').select('owner_id, name').eq('id', placeId).single();
+  final profile = await supabase.from('profiles').select('fcm_token').eq('id', place['owner_id']).single();
+  final ownerToken = profile['fcm_token'];
+
+  if (ownerToken != null) {
+    await supabase.functions.invoke('send-notification', body: {
+      'tokens': [ownerToken],
+      'title': status == 'approved' ? '✅ Place Approved!' : '❌ Place Rejected',
+      'body': status == 'approved'
+        ? '${place['name']} is now live on DSpot!'
+        : '${place['name']} was not approved. Please review and resubmit.',
+    });
   }
 
-  Future<void> updateEventStatus(String eventId, String status) async {
-    await supabase.from('events').update({'status': status}).eq('id', eventId);
+  // Notify all users about new place
+  if (status == 'approved') {
+    final profiles = await supabase
+        .from('profiles')
+        .select('fcm_token')
+        .not('fcm_token', 'is', null)
+        .neq('id', place['owner_id']);
+    final tokens = (profiles as List)
+        .map((p) => p['fcm_token'] as String)
+        .toList();
+    if (tokens.isNotEmpty) {
+      await supabase.functions.invoke('send-notification', body: {
+        'tokens': tokens,
+        'title': '📍 New Place on DSpot!',
+        'body': '${place['name']} just joined DSpot. Check it out!',
+      });
+    }
   }
+}
+
+Future<void> updateEventStatus(String eventId, String status) async {
+  await supabase.from('events').update({'status': status}).eq('id', eventId);
+
+  // Notify event organizer
+  final event = await supabase.from('events').select('organizer_id, title').eq('id', eventId).single();
+  final profile = await supabase.from('profiles').select('fcm_token').eq('id', event['organizer_id']).single();
+  final organizerToken = profile['fcm_token'];
+
+  if (organizerToken != null) {
+    await supabase.functions.invoke('send-notification', body: {
+      'tokens': [organizerToken],
+      'title': status == 'approved' ? '✅ Event Approved!' : '❌ Event Rejected',
+      'body': status == 'approved'
+        ? '${event['title']} is now live on DSpot!'
+        : '${event['title']} was not approved. Please review and resubmit.',
+    });
+  }
+
+  // Notify all users about new event
+  if (status == 'approved') {
+    final profiles = await supabase
+        .from('profiles')
+        .select('fcm_token')
+        .not('fcm_token', 'is', null)
+        .neq('id', event['organizer_id']);
+    final tokens = (profiles as List)
+        .map((p) => p['fcm_token'] as String)
+        .toList();
+    if (tokens.isNotEmpty) {
+      await supabase.functions.invoke('send-notification', body: {
+        'tokens': tokens,
+        'title': '🎉 New Event on DSpot!',
+        'body': '${event['title']} is happening soon. Check it out!',
+      });
+    }
+  }
+}
+
+Future<void> approveClaim(String claimId, {String? placeId, String? eventId, required String claimantId}) async {
+  await supabase.from('claims').update({'status': 'approved'}).eq('id', claimId);
+  if (placeId != null) {
+    await supabase.from('places').update({'claimed_by': claimantId}).eq('id', placeId);
+  }
+  if (eventId != null) {
+    await supabase.from('events').update({'claimed_by': claimantId}).eq('id', eventId);
+  }
+
+  // Notify claimant
+  final profile = await supabase.from('profiles').select('fcm_token').eq('id', claimantId).single();
+  final token = profile['fcm_token'];
+  if (token == null) return;
+
+  String targetName = 'your listing';
+  if (placeId != null) {
+    final place = await supabase.from('places').select('name').eq('id', placeId).single();
+    targetName = place['name'];
+  } else if (eventId != null) {
+    final event = await supabase.from('events').select('title').eq('id', eventId).single();
+    targetName = event['title'];
+  }
+
+  await supabase.functions.invoke('send-notification', body: {
+    'tokens': [token],
+    'title': '✅ Claim Approved!',
+    'body': 'You are now the official owner of $targetName on DSpot!',
+  });
+}
 }

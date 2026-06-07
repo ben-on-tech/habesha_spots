@@ -56,12 +56,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Habesha Spots', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w800)),
-          const Text('Discover your city', style: TextStyle(fontSize: 12, color: Colors.grey)),
+         Text('DSpot', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w800)),
+const Text('Discover where you at', style: TextStyle(fontSize: 12, color: Colors.grey)),
         ]),
         actions: [
           IconButton(icon: const Icon(Icons.search), onPressed: () => context.go('/search')),
           IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () {}),
+          IconButton(
+  icon: const Icon(Icons.near_me_outlined),
+  onPressed: () => context.push('/nearby'),
+),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

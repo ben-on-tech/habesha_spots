@@ -116,4 +116,13 @@ Future<String> uploadReviewPhoto(String placeId, List<int> bytes) async {
   );
   return supabase.storage.from('place-photos').getPublicUrl(path);
 }
+Future<List<Place>> getNearbyPlaces({required double lat, required double lng, double radiusKm = 10}) async {
+  // Using Haversine formula via PostgreSQL
+  final data = await supabase.rpc('get_nearby_places', params: {
+    'user_lat': lat,
+    'user_lng': lng,
+    'radius_km': radiusKm,
+  });
+  return (data as List).map((j) => Place.fromJson(j)).toList();
+}
 }
