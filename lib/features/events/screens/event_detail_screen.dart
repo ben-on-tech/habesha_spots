@@ -105,7 +105,7 @@ class _EventDetailView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(event.description!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.7, color: Colors.grey.shade700)),
             ],
-            if (place.lat != null && place.lng != null) ...[
+            if (event.lat != null && event.lng != null) ...[
   const SizedBox(height: 20),
   Text('Location', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
   const SizedBox(height: 8),
@@ -115,7 +115,7 @@ class _EventDetailView extends StatelessWidget {
       height: 180,
       child: FlutterMap(
         options: MapOptions(
-          initialCenter: LatLng(place.lat!, place.lng!),
+          initialCenter: LatLng(event.lat!, event.lng!),
           initialZoom: 15,
           interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
         ),
