@@ -291,6 +291,8 @@ class _PlaceDetailView extends ConsumerWidget {
                 if (ctx.mounted) Navigator.pop(ctx);
                 ref.refresh(reviewsProvider(place.id));
                 ref.refresh(placeDetailProvider(place.id));
+                 ref.invalidate(placesProvider);      
+                ref.invalidate(featuredPlacesProvider); 
               } catch (e) {
                 if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
                   SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));

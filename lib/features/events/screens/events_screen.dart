@@ -217,16 +217,15 @@ class EventCard extends StatelessWidget {
                 Text(fmt.format(event.startsAt),
                   style: const TextStyle(color: Colors.grey, fontSize: 12)),
               ]),
-              if (event.venueName != null) ...[
-                const SizedBox(height: 4),
-                Row(children: [
-                  const Icon(Icons.location_on_outlined, size: 13, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text(event.venueName!,
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
-                    maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ]),
-              ],
+              const SizedBox(height: 4),
+Row(children: [
+  const Icon(Icons.location_on_outlined, size: 13, color: Colors.grey),
+  const SizedBox(width: 4),
+  Expanded(child: Text(
+    [if (event.venueName != null) event.venueName!, if (event.address != null) event.address!, if (event.city.isNotEmpty) event.city].join(', '),
+    style: const TextStyle(color: Colors.grey, fontSize: 12),
+    maxLines: 1, overflow: TextOverflow.ellipsis)),
+]),
               const SizedBox(height: 8),
               Row(children: [
                 Container(

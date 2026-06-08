@@ -78,7 +78,7 @@ const Text('Discover where you at', style: TextStyle(fontSize: 12, color: Colors
         onRefresh: () async {
           ref.invalidate(placesProvider);
           ref.invalidate(featuredPlacesProvider);
-          ref.refresh(placesProvider(category));
+           await Future.delayed(const Duration(milliseconds: 500));
         },
         child: CustomScrollView(slivers: [
 
@@ -267,15 +267,15 @@ class PlaceCard extends StatelessWidget {
                   decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                   child: Text(_catLabel(place.category), style: const TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w600))),
               ]),
-              if (place.address != null) ...[
-                const SizedBox(height: 6),
-                Row(children: [
-                  const Icon(Icons.location_on_outlined, size: 14, color: Colors.grey),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text(place.address!, style: const TextStyle(color: Colors.grey, fontSize: 13),
-                    maxLines: 1, overflow: TextOverflow.ellipsis)),
-                ]),
-              ],
+              const SizedBox(height: 6),
+Row(children: [
+  const Icon(Icons.location_on_outlined, size: 14, color: Colors.grey),
+  const SizedBox(width: 4),
+  Expanded(child: Text(
+    [if (place.address != null) place.address!, if (place.city.isNotEmpty) place.city].join(', '),
+    style: const TextStyle(color: Colors.grey, fontSize: 13),
+    maxLines: 1, overflow: TextOverflow.ellipsis)),
+]),
               const SizedBox(height: 10),
               Row(children: [
                 RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 16,

@@ -79,14 +79,17 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
               ? _EmptyState('No pending places', Icons.storefront_outlined)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => _PlaceTile(
-                    place: list[i],
-                    onAction: _refreshAll,
-                  ),
-                ),
+              : RefreshIndicator(
+    onRefresh: () async => _refreshAll(),
+    child: ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: list.length,
+      itemBuilder: (_, i) => _PlaceTile(
+        place: list[i],
+        onAction: _refreshAll,
+      ),
+    ),
+  ),
           ),
 
           // ── Events tab ──────────────────────────────────
@@ -95,14 +98,17 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
               ? _EmptyState('No pending events', Icons.event_outlined)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => _EventTile(
-                    event: list[i],
-                    onAction: _refreshAll,
-                  ),
-                ),
+              : RefreshIndicator(
+    onRefresh: () async => _refreshAll(),
+    child: ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: list.length,
+      itemBuilder: (_, i) => _EventTile(
+        event: list[i],
+        onAction: _refreshAll,
+      ),
+    ),
+  ),
           ),
           
 
@@ -112,14 +118,17 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
               ? _EmptyState('No pending claims', Icons.verified_outlined)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => _ClaimTile(
-                    claim: list[i],
-                    onAction: _refreshAll,
-                  ),
-                ),
+              : RefreshIndicator(
+    onRefresh: () async => _refreshAll(),
+    child: ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: list.length,
+      itemBuilder: (_, i) => _ClaimTile(
+        claim: list[i],
+        onAction: _refreshAll,
+      ),
+    ),
+  ),
           ),
           // ── Reports tab ─────────────────────────────────
 Consumer(builder: (_, ref, __) {
@@ -129,10 +138,13 @@ Consumer(builder: (_, ref, __) {
     error: (e, _) => Center(child: Text('Error: $e')),
     data: (list) => list.isEmpty
       ? _EmptyState('No pending reports', Icons.flag_outlined)
-      : ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: list.length,
-          itemBuilder: (_, i) => _ReportTile(report: list[i], onAction: _refreshAll)),
+     : RefreshIndicator(
+    onRefresh: () async => _refreshAll(),
+    child: ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: list.length,
+      itemBuilder: (_, i) => _ReportTile(report: list[i], onAction: _refreshAll)),
+  ),
   );
 }),
         ],
@@ -192,11 +204,21 @@ class _PlaceTile extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Cover image if available
-          if (place['cover_image_url'] != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(place['cover_image_url'], height: 140, width: double.infinity, fit: BoxFit.cover)),
-          if (place['cover_image_url'] != null) const SizedBox(height: 12),
+          if (place['cover_image_url'] != null) ...[
+  ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: SizedBox(
+      height: 140,
+      width: double.infinity,
+      child: Image.network(
+        place['cover_image_url'],
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      ),
+    ),
+  ),
+  const SizedBox(height: 12),
+],
 
           Row(children: [
             Expanded(child: Text(place['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),

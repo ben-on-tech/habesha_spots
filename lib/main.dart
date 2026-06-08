@@ -58,7 +58,13 @@ Future<void> main() async {
     url: const String.fromEnvironment('SUPABASE_URL'),
     anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
   );
-
+// Add before runApp
+FlutterError.onError = (details) {
+  if (details.exception.toString().contains('404') ||
+      details.exception.toString().contains('image') ||
+      details.exception.toString().contains('cache')) return;
+  FlutterError.presentError(details);
+};
   FlutterNativeSplash.remove();
   runApp(const ProviderScope(child: HabeshaSpots()));
 }

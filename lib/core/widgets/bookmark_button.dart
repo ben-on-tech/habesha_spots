@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/bookmark_repository.dart';
 import '../../app/theme.dart';
 
-final _bookmarkStateProvider = StateProvider.family<bool?, String>((ref, key) => null);
+
 
 class BookmarkButton extends ConsumerStatefulWidget {
   final String? placeId;
@@ -19,7 +19,7 @@ class _BookmarkButtonState extends ConsumerState<BookmarkButton> {
   bool _loading = true;
   bool _saved = false;
 
-  String get _key => widget.placeId ?? widget.eventId ?? '';
+
 
   @override
   void initState() {
