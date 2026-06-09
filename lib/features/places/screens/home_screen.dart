@@ -8,7 +8,6 @@ import '../../../app/theme.dart';
 import '../../../core/models/place.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/utils/constants.dart';
-import '../../../core/supabase_client.dart';
 
 final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
 
@@ -76,10 +75,10 @@ const Text('Discover where you at', style: TextStyle(fontSize: 12, color: Colors
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(placesProvider);
-          ref.invalidate(featuredPlacesProvider);
-           await Future.delayed(const Duration(milliseconds: 500));
-        },
+  ref.invalidate(placesProvider);
+  ref.invalidate(featuredPlacesProvider);
+  await Future.delayed(const Duration(milliseconds: 800));
+},
         child: CustomScrollView(slivers: [
 
           // ── Featured / Trending ──────────────────────────

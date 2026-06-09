@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
-import '../../../core/models/review.dart';
-import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 
 final myReviewsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {

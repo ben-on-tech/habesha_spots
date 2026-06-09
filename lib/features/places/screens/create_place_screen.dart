@@ -9,6 +9,7 @@ import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../features/admin/claims_screen.dart';
 
 class CreatePlaceScreen extends ConsumerStatefulWidget {
   const CreatePlaceScreen({super.key});
@@ -39,7 +40,6 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
     setState(() => _loading = true);
     try {
       final uid = supabase.auth.currentUser!.id;
-      String? imageUrl;
       // Create place first to get ID
       final place = await ref.read(placeRepoProvider).createPlace({
         'owner_id': uid, 'name': _name.text.trim(),
@@ -56,11 +56,12 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
         await supabase.from('places').update({'cover_image_url': imageUrl}).eq('id', place.id);
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('✅ Place submitted! It will appear after admin approval.'),
-          backgroundColor: AppTheme.primary));
-        context.go('/');
-      }
+  ref.invalidate(pendingPlacesProvider);
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    content: Text('✅ Place submitted! It will appear after admin approval.'),
+    backgroundColor: AppTheme.primary));
+  context.go('/');
+}
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
     } finally {

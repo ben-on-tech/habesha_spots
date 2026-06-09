@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/models/place.dart';
 import '../../../core/models/event.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/repositories/event_repository.dart';
 import '../places/screens/home_screen.dart';
 import '../events/screens/events_screen.dart';
-import '../../app/theme.dart';
 
 final searchQueryProvider = StateProvider<String>((ref) => '');
 final searchTabProvider   = StateProvider<int>((ref) => 0);

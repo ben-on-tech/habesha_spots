@@ -71,7 +71,7 @@ class EventsScreen extends ConsumerWidget {
         label: const Text('Post Event', style: TextStyle(color: Colors.white)),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.refresh(eventsProvider(filterKey)),
+        onRefresh: () async => ref.invalidate(eventsProvider(filterKey)),
         child: CustomScrollView(slivers: [
 
           // ── Date filter chips ──────────────────────────

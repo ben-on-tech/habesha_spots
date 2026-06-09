@@ -8,7 +8,9 @@ import '../../../core/repositories/event_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
+
 import 'package:latlong2/latlong.dart';
+import '../../../features/admin/claims_screen.dart';
 
 class CreateEventScreen extends ConsumerStatefulWidget {
   const CreateEventScreen({super.key});
@@ -79,10 +81,12 @@ if (_lng != null) 'lng': _lng,
         await supabase.from('events').update({'cover_image_url': url}).eq('id', event.id);
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('✅ Event submitted! It will go live after approval.'), backgroundColor: AppTheme.primary));
-        context.go('/events');
-      }
+  ref.invalidate(pendingPlacesProvider);
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    content: Text('✅ Event submitted! It will appear after admin approval.'),
+    backgroundColor: AppTheme.primary));
+  context.go('/');
+}
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
     } finally {

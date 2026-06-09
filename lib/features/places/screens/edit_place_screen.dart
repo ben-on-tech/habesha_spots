@@ -1,9 +1,7 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/theme.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
@@ -78,7 +76,7 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', widget.placeId);
 
-      ref.refresh(placeDetailProvider(widget.placeId));
+      ref.invalidate(placeDetailProvider(widget.placeId));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('✅ Place updated!'), backgroundColor: AppTheme.primary));

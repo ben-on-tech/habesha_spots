@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +48,7 @@ Future<void> _pickImage() async {
         'bio': _bio.text.isEmpty ? null : _bio.text.trim(),
         if (avatarUrl != null) 'avatar_url': avatarUrl,
       });
-      ref.refresh(profileProvider);
+      ref.invalidate(profileProvider);
       if (mounted) { context.pop(); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated!'))); }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));

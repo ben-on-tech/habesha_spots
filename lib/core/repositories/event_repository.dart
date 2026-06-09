@@ -74,4 +74,16 @@ Future<List<Event>> getFilteredEvents({
   final data = await q.order('starts_at', ascending: true).limit(limit);
   return data.map((j) => Event.fromJson(j)).toList();
 }
+Future<List<Event>> getNearbyEvents({required double lat, required double lng, double radiusKm = 10}) async {
+  final data = await supabase.rpc('get_nearby_events', params: {
+    'user_lat': lat,
+    'user_lng': lng,
+    'radius_km': radiusKm,
+  });
+  return (data as List).map((j) => Event.fromJson({
+    ...j,
+    'profiles': null,
+    'claimed_by_profile': null,
+  })).toList();
+}
 }

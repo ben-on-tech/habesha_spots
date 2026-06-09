@@ -33,7 +33,7 @@ class ProfileScreen extends ConsumerWidget {
   error: (e, _) {
     // If error is null value, try refreshing automatically
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.refresh(profileProvider);
+      ref.invalidate(profileProvider);
     });
     return const Center(child: CircularProgressIndicator());
   },

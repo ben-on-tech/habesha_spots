@@ -25,7 +25,7 @@ class MyEventsScreen extends ConsumerWidget {
         label: const Text('Post Event', style: TextStyle(color: Colors.white)),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.refresh(myEventsProvider),
+        onRefresh: () async => ref.invalidate(myEventsProvider),
         child: eventsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),

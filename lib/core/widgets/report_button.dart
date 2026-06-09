@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../repositories/report_repository.dart';
 import '../supabase_client.dart';
+import '../../features/admin/claims_screen.dart';
 
 class ReportButton extends ConsumerWidget {
   final String? placeId;
@@ -95,6 +96,7 @@ class ReportButton extends ConsumerWidget {
                   if (reviewId != null) await repo.reportReview(reviewId!, reason);
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
+                    ref.invalidate(pendingReportsProvider);
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text('✅ Report submitted. We will review it shortly.'),
                       backgroundColor: AppTheme.primary));

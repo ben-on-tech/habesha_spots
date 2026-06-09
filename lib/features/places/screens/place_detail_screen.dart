@@ -59,7 +59,7 @@ class _PlaceDetailView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reviewsAsync = ref.watch(reviewsProvider(place.id));
-    final myReviewAsync = ref.watch(myReviewProvider(place.id));
+    ref.watch(myReviewProvider(place.id));
     final uid = supabase.auth.currentUser?.id;
 
     return Scaffold(
@@ -289,8 +289,8 @@ class _PlaceDetailView extends ConsumerWidget {
                   photoUrl: photoUrl,
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
-                ref.refresh(reviewsProvider(place.id));
-                ref.refresh(placeDetailProvider(place.id));
+                ref.invalidate(reviewsProvider(place.id));
+                ref.invalidate(placeDetailProvider(place.id));
                  ref.invalidate(placesProvider);      
                 ref.invalidate(featuredPlacesProvider); 
               } catch (e) {
@@ -485,7 +485,7 @@ class _PhotoGallery extends ConsumerWidget {
       final bytes = await f.readAsBytes();
       final url = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
       await ref.read(placeRepoProvider).addPlacePhoto(place.id, url);
-      ref.refresh(placePhotosProvider(place.id));
+      ref.invalidate(placePhotosProvider(place.id));
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('✅ Photo added!'), backgroundColor: AppTheme.primary));
     } catch (e) {
@@ -531,7 +531,7 @@ class _PhotoGallery extends ConsumerWidget {
                     child: GestureDetector(
                       onTap: () async {
                         await ref.read(placeRepoProvider).deletePhoto(photos[i]['id']);
-                        ref.refresh(placePhotosProvider(place.id));
+                        ref.invalidate(placePhotosProvider(place.id));
                       },
                       child: Container(
                         decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),

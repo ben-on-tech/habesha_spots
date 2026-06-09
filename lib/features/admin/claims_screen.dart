@@ -41,11 +41,11 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
   }
 
   void _refreshAll() {
-    ref.refresh(pendingClaimsProvider);
-    ref.refresh(pendingPlacesProvider);
-    ref.refresh(pendingEventsProvider);
-    ref.invalidate(pendingReportsProvider);
-  }
+  ref.invalidate(pendingClaimsProvider);
+  ref.invalidate(pendingPlacesProvider);
+  ref.invalidate(pendingEventsProvider);
+  ref.invalidate(pendingReportsProvider);
+}
 
   @override
   Widget build(BuildContext context) {
@@ -615,7 +615,9 @@ class _ReportTile extends ConsumerWidget {
         await repo.deleteReportedReview(report['id'], report['review_id']);
       }
       onAction();
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      onAction();
+await Future.delayed(const Duration(milliseconds: 300));
+if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('✅ ${label[0].toUpperCase()}${label.substring(1)} deleted.'),
         backgroundColor: AppTheme.primary));
     } catch (e) {

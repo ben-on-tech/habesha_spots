@@ -24,7 +24,7 @@ class MyListingsScreen extends ConsumerWidget {
         label: const Text('Add Place', style: TextStyle(color: Colors.white)),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.refresh(myListingsProvider),
+        onRefresh: () async => ref.invalidate(myListingsProvider),
         child: listingsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Error: $e')),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
-import '../../../core/repositories/profile_repository.dart';
 import '../../../core/supabase_client.dart';
 class RoleSelectScreen extends StatefulWidget {
   const RoleSelectScreen({super.key});
