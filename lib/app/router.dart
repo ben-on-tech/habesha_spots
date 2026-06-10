@@ -25,6 +25,7 @@ import '../features/auth/screens/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/utils/notification_service.dart';
 import '../features/places/screens/nearby_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 
 // in routes:
 
@@ -64,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/saved', builder: (_, __) => const SavedScreen()),
     GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
     GoRoute(path: '/nearby', builder: (_, __) => const NearbyScreen()),
+    GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
     ShellRoute(
       builder: (_, __, child) => ShellScreen(child: child),
       routes: [

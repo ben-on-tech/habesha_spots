@@ -63,18 +63,21 @@ class ClaimRepository {
   Future<void> updatePlaceStatus(String placeId, String status) async {
   await supabase.from('places').update({'status': status}).eq('id', placeId);
 
-  // Notify place owner
   final place = await supabase.from('places').select('owner_id, name').eq('id', placeId).single();
   final profile = await supabase.from('profiles').select('fcm_token').eq('id', place['owner_id']).single();
   final ownerToken = profile['fcm_token'];
 
+  // Notify owner
   if (ownerToken != null) {
     await supabase.functions.invoke('send-notification', body: {
       'tokens': [ownerToken],
+      'userIds': [place['owner_id']],
       'title': status == 'approved' ? '✅ Place Approved!' : '❌ Place Rejected',
       'body': status == 'approved'
         ? '${place['name']} is now live on DSpot!'
         : '${place['name']} was not approved. Please review and resubmit.',
+      'type': status == 'approved' ? 'place_approved' : 'place_rejected',
+      'placeId': placeId,
     });
   }
 
@@ -82,17 +85,19 @@ class ClaimRepository {
   if (status == 'approved') {
     final profiles = await supabase
         .from('profiles')
-        .select('fcm_token')
+        .select('id, fcm_token')
         .not('fcm_token', 'is', null)
         .neq('id', place['owner_id']);
-    final tokens = (profiles as List)
-        .map((p) => p['fcm_token'] as String)
-        .toList();
+    final tokens = (profiles as List).map((p) => p['fcm_token'] as String).toList();
+    final userIds = (profiles as List).map((p) => p['id'] as String).toList();
     if (tokens.isNotEmpty) {
       await supabase.functions.invoke('send-notification', body: {
         'tokens': tokens,
+        'userIds': userIds,
         'title': '📍 New Place on DSpot!',
         'body': '${place['name']} just joined DSpot. Check it out!',
+        'type': 'new_place',
+        'placeId': placeId,
       });
     }
   }
@@ -101,7 +106,6 @@ class ClaimRepository {
 Future<void> updateEventStatus(String eventId, String status) async {
   await supabase.from('events').update({'status': status}).eq('id', eventId);
 
-  // Notify event organizer
   final event = await supabase.from('events').select('organizer_id, title').eq('id', eventId).single();
   final profile = await supabase.from('profiles').select('fcm_token').eq('id', event['organizer_id']).single();
   final organizerToken = profile['fcm_token'];
@@ -109,28 +113,32 @@ Future<void> updateEventStatus(String eventId, String status) async {
   if (organizerToken != null) {
     await supabase.functions.invoke('send-notification', body: {
       'tokens': [organizerToken],
+      'userIds': [event['organizer_id']],
       'title': status == 'approved' ? '✅ Event Approved!' : '❌ Event Rejected',
       'body': status == 'approved'
         ? '${event['title']} is now live on DSpot!'
         : '${event['title']} was not approved. Please review and resubmit.',
+      'type': status == 'approved' ? 'event_approved' : 'event_rejected',
+      'eventId': eventId,
     });
   }
 
-  // Notify all users about new event
   if (status == 'approved') {
     final profiles = await supabase
         .from('profiles')
-        .select('fcm_token')
+        .select('id, fcm_token')
         .not('fcm_token', 'is', null)
         .neq('id', event['organizer_id']);
-    final tokens = (profiles as List)
-        .map((p) => p['fcm_token'] as String)
-        .toList();
+    final tokens  = (profiles as List).map((p) => p['fcm_token'] as String).toList();
+    final userIds = (profiles as List).map((p) => p['id'] as String).toList();
     if (tokens.isNotEmpty) {
       await supabase.functions.invoke('send-notification', body: {
         'tokens': tokens,
+        'userIds': userIds,
         'title': '🎉 New Event on DSpot!',
         'body': '${event['title']} is happening soon. Check it out!',
+        'type': 'new_event',
+        'eventId': eventId,
       });
     }
   }
@@ -145,24 +153,33 @@ Future<void> approveClaim(String claimId, {String? placeId, String? eventId, req
     await supabase.from('events').update({'claimed_by': claimantId}).eq('id', eventId);
   }
 
-  // Notify claimant
   final profile = await supabase.from('profiles').select('fcm_token').eq('id', claimantId).single();
   final token = profile['fcm_token'];
   if (token == null) return;
 
   String targetName = 'your listing';
+  String? targetPlaceId;
+  String? targetEventId;
+
   if (placeId != null) {
     final place = await supabase.from('places').select('name').eq('id', placeId).single();
     targetName = place['name'];
+    targetPlaceId = placeId;
   } else if (eventId != null) {
     final event = await supabase.from('events').select('title').eq('id', eventId).single();
     targetName = event['title'];
+    targetEventId = eventId;
   }
 
   await supabase.functions.invoke('send-notification', body: {
     'tokens': [token],
+    'userIds': [claimantId],
     'title': '✅ Claim Approved!',
     'body': 'You are now the official owner of $targetName on DSpot!',
+    'type': 'claim_approved',
+    if (targetPlaceId != null) 'placeId': targetPlaceId,
+    if (targetEventId != null) 'eventId': targetEventId,
   });
 }
+
 }

@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:timeago/timeago.dart' as timeago;
+import '../../app/theme.dart';
+import '../../core/models/notification_model.dart';
+import '../../core/repositories/notification_repository.dart';
+
+final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+  return ref.read(notificationRepoProvider).getNotifications();
+});
+
+final unreadCountProvider = FutureProvider<int>((ref) async {
+  return ref.read(notificationRepoProvider).getUnreadCount();
+});
+
+class NotificationsScreen extends ConsumerWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notificationsAsync = ref.watch(notificationsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ref.read(notificationRepoProvider).markAllAsRead();
+              ref.invalidate(notificationsProvider);
+              ref.invalidate(unreadCountProvider);
+            },
+            child: const Text('Mark all read',
+              style: TextStyle(color: AppTheme.primary, fontSize: 13)),
+          ),
+        ],
+      ),
+      body: notificationsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Error: $e')),
+        data: (notifications) => notifications.isEmpty
+          ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.notifications_none, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text('No notifications yet', style: TextStyle(color: Colors.grey, fontSize: 16)),
+            ]))
+          : RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(notificationsProvider);
+                ref.invalidate(unreadCountProvider);
+              },
+              child: ListView.separated(
+                itemCount: notifications.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (_, i) => _NotificationTile(
+                  notification: notifications[i],
+                  onTap: () async {
+                    await ref.read(notificationRepoProvider).markAsRead(notifications[i].id);
+                    ref.invalidate(notificationsProvider);
+                    ref.invalidate(unreadCountProvider);
+                    // Navigate to relevant screen
+                    if (notifications[i].placeId != null) {
+                      context.push('/place/${notifications[i].placeId}');
+                    } else if (notifications[i].eventId != null) {
+                      context.push('/event/${notifications[i].eventId}');
+                    }
+                  },
+                ),
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  final AppNotification notification;
+  final VoidCallback onTap;
+  const _NotificationTile({required this.notification, required this.onTap});
+
+  IconData _getIcon() {
+    switch (notification.type) {
+      case 'place_approved': return Icons.storefront;
+      case 'place_rejected': return Icons.storefront_outlined;
+      case 'event_approved': return Icons.event;
+      case 'event_rejected': return Icons.event_outlined;
+      case 'claim_approved': return Icons.verified;
+      case 'claim_rejected': return Icons.verified_outlined;
+      case 'new_place':      return Icons.location_pin;
+      case 'new_event':      return Icons.celebration;
+      default:               return Icons.notifications;
+    }
+  }
+
+  Color _getColor() {
+    if (notification.type.contains('rejected')) return Colors.red;
+    if (notification.type.contains('approved')) return Colors.green;
+    return AppTheme.primary;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: notification.isRead ? null : AppTheme.primary.withValues(alpha: 0.05),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(
+              color: _getColor().withValues(alpha: 0.12),
+              shape: BoxShape.circle),
+            child: Icon(_getIcon(), color: _getColor(), size: 22)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(notification.title,
+                style: TextStyle(
+                  fontWeight: notification.isRead ? FontWeight.w500 : FontWeight.w700,
+                  fontSize: 14))),
+              if (!notification.isRead)
+                Container(width: 8, height: 8,
+                  decoration: const BoxDecoration(color: AppTheme.primary, shape: BoxShape.circle)),
+            ]),
+            const SizedBox(height: 3),
+            Text(notification.body,
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+              maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 4),
+            Text(timeago.format(notification.createdAt),
+              style: const TextStyle(color: Colors.grey, fontSize: 11)),
+          ])),
+        ]),
+      ),
+    );
+  }
+}

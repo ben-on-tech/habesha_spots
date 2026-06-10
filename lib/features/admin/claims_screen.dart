@@ -159,17 +159,28 @@ class _TabLabel extends StatelessWidget {
   final int count;
   const _TabLabel(this.label, this.count);
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Text(label),
-    if (count > 0) ...[
-      const SizedBox(width: 6),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(10)),
-        child: Text('$count', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: Text(label,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11)),
       ),
+      if (count > 0) ...[
+        const SizedBox(width: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppTheme.accent,
+            borderRadius: BorderRadius.circular(8)),
+          child: Text('$count',
+            style: const TextStyle(
+              color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+        ),
+      ],
     ],
-  ]);
+  );
 }
 
 // ── Empty state ──────────────────────────────────────────────
