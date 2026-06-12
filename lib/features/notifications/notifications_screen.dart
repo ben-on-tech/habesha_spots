@@ -25,14 +25,51 @@ class NotificationsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          TextButton(
-            onPressed: () async {
-              await ref.read(notificationRepoProvider).markAllAsRead();
-              ref.invalidate(notificationsProvider);
-              ref.invalidate(unreadCountProvider);
+          PopupMenuButton<String>(
+            onSelected: (value) async {
+              if (value == 'mark_all') {
+                await ref.read(notificationRepoProvider).markAllAsRead();
+                ref.invalidate(notificationsProvider);
+                ref.invalidate(unreadCountProvider);
+              } else if (value == 'clear_all') {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Clear all notifications?'),
+                    content: const Text('This will permanently delete all your notifications.'),
+                    actions: [
+                      Row(children: [
+                        Expanded(child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Cancel'))),
+                        const SizedBox(width: 12),
+                        Expanded(child: ElevatedButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                          child: const Text('Clear All'))),
+                      ]),
+                    ],
+                  ),
+                );
+                if (confirm == true && context.mounted) {
+                  await ref.read(notificationRepoProvider).clearAll();
+                  ref.invalidate(notificationsProvider);
+                  ref.invalidate(unreadCountProvider);
+                }
+              }
             },
-            child: const Text('Mark all read',
-              style: TextStyle(color: AppTheme.primary, fontSize: 13)),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'mark_all', child: Row(children: [
+                Icon(Icons.done_all, size: 18, color: Colors.grey),
+                SizedBox(width: 10),
+                Text('Mark all as read'),
+              ])),
+              const PopupMenuItem(value: 'clear_all', child: Row(children: [
+                Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                SizedBox(width: 10),
+                Text('Clear all', style: TextStyle(color: Colors.red)),
+              ])),
+            ],
           ),
         ],
       ),
@@ -53,19 +90,32 @@ class NotificationsScreen extends ConsumerWidget {
               child: ListView.separated(
                 itemCount: notifications.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (_, i) => _NotificationTile(
-                  notification: notifications[i],
-                  onTap: () async {
-                    await ref.read(notificationRepoProvider).markAsRead(notifications[i].id);
+                itemBuilder: (_, i) => Dismissible(
+                  key: Key(notifications[i].id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    color: Colors.red,
+                    child: const Icon(Icons.delete_outline, color: Colors.white)),
+                  onDismissed: (_) async {
+                    await ref.read(notificationRepoProvider).deleteNotification(notifications[i].id);
                     ref.invalidate(notificationsProvider);
                     ref.invalidate(unreadCountProvider);
-                    // Navigate to relevant screen
-                    if (notifications[i].placeId != null) {
-                      context.push('/place/${notifications[i].placeId}');
-                    } else if (notifications[i].eventId != null) {
-                      context.push('/event/${notifications[i].eventId}');
-                    }
                   },
+                  child: _NotificationTile(
+                    notification: notifications[i],
+                    onTap: () async {
+                      await ref.read(notificationRepoProvider).markAsRead(notifications[i].id);
+                      ref.invalidate(notificationsProvider);
+                      ref.invalidate(unreadCountProvider);
+                      if (notifications[i].placeId != null) {
+                        context.push('/place/${notifications[i].placeId}');
+                      } else if (notifications[i].eventId != null) {
+                        context.push('/event/${notifications[i].eventId}');
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
@@ -122,7 +172,8 @@ class _NotificationTile extends StatelessWidget {
                   fontSize: 14))),
               if (!notification.isRead)
                 Container(width: 8, height: 8,
-                  decoration: const BoxDecoration(color: AppTheme.primary, shape: BoxShape.circle)),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.primary, shape: BoxShape.circle)),
             ]),
             const SizedBox(height: 3),
             Text(notification.body,

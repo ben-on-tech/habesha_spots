@@ -41,4 +41,12 @@ class NotificationRepository {
         .eq('user_id', uid)
         .eq('is_read', false);
   }
+  Future<void> clearAll() async {
+  final uid = supabase.auth.currentUser?.id;
+  if (uid == null) return;
+  await supabase.from('notifications').delete().eq('user_id', uid);
+}
+Future<void> deleteNotification(String id) async {
+  await supabase.from('notifications').delete().eq('id', id);
+}
 }

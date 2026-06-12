@@ -84,33 +84,41 @@ class _EmptyState extends StatelessWidget {
   ]));
 }
 
-class _SavedPlaceTile extends StatelessWidget {
+class _SavedPlaceTile extends ConsumerWidget {
   final Map<String, dynamic> place;
   const _SavedPlaceTile({required this.place});
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: ListTile(
       contentPadding: const EdgeInsets.all(12),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: place['cover_image_url'] != null
-          ? Image.network(place['cover_image_url'], width: 56, height: 56, fit: BoxFit.cover)
+          ? Image.network(place['cover_image_url'], width: 56, height: 56, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(width: 56, height: 56,
+                color: Colors.grey.shade200, child: const Icon(Icons.storefront, color: Colors.grey)))
           : Container(width: 56, height: 56, color: Colors.grey.shade200,
               child: const Icon(Icons.storefront, color: Colors.grey))),
       title: Text(place['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(place['category'] ?? '', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+      trailing: IconButton(
+        icon: const Icon(Icons.bookmark_remove_outlined, color: Colors.red),
+        onPressed: () async {
+          await ref.read(bookmarkRepoProvider).removeBookmark(placeId: place['id']);
+          ref.invalidate(savedPlacesProvider);
+        },
+      ),
       onTap: () => context.push('/place/${place['id']}'),
     ),
   );
 }
 
-class _SavedEventTile extends StatelessWidget {
+class _SavedEventTile extends ConsumerWidget {
   final Map<String, dynamic> event;
   const _SavedEventTile({required this.event});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final startsAt = DateTime.tryParse(event['starts_at'] ?? '');
     final fmt = DateFormat('EEE, MMM d • h:mm a');
     return Card(
@@ -120,14 +128,23 @@ class _SavedEventTile extends StatelessWidget {
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: event['cover_image_url'] != null
-            ? Image.network(event['cover_image_url'], width: 56, height: 56, fit: BoxFit.cover)
-            : Container(width: 56, height: 56, color: AppTheme.primary.withOpacity(0.1),
+            ? Image.network(event['cover_image_url'], width: 56, height: 56, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(width: 56, height: 56,
+                  color: AppTheme.primary.withValues(alpha: 0.1),
+                  child: const Icon(Icons.event, color: AppTheme.primary)))
+            : Container(width: 56, height: 56, color: AppTheme.primary.withValues(alpha: 0.1),
                 child: const Icon(Icons.event, color: AppTheme.primary))),
         title: Text(event['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700),
           maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(startsAt != null ? fmt.format(startsAt) : '',
           style: const TextStyle(color: Colors.grey, fontSize: 12)),
-        trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+        trailing: IconButton(
+          icon: const Icon(Icons.bookmark_remove_outlined, color: Colors.red),
+          onPressed: () async {
+            await ref.read(bookmarkRepoProvider).removeBookmark(eventId: event['id']);
+            ref.invalidate(savedEventsProvider);
+          },
+        ),
         onTap: () => context.push('/event/${event['id']}'),
       ),
     );
