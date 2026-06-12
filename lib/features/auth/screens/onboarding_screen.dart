@@ -14,25 +14,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _currentPage = 0;
 
   final _pages = [
-    _OnboardingPage(
+    const _OnboardingPage(
       emoji: '🗺️',
       title: 'Discover Your City',
       description: 'Find the best restaurants, cafes, lounges, salons and more around you — all in one place.',
       color: Color(0xFF1DB954),
     ),
-    _OnboardingPage(
+    const _OnboardingPage(
       emoji: '🎉',
       title: 'Never Miss an Event',
       description: 'Stay up to date with concerts, exhibitions, sports, community events and more happening near you.',
       color: Color(0xFFFF6B35),
     ),
-    _OnboardingPage(
+    const _OnboardingPage(
       emoji: '⭐',
       title: 'Share Your Experience',
       description: 'Write reviews, upload photos, and help your community discover the best spots in town.',
       color: Color(0xFF6C63FF),
     ),
-    _OnboardingPage(
+    const _OnboardingPage(
       emoji: '🏪',
       title: 'Own a Business?',
       description: 'List your business for free and reach thousands of customers looking for exactly what you offer.',

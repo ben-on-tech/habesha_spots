@@ -78,7 +78,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
-              ? _EmptyState('No pending places', Icons.storefront_outlined)
+              ? const _EmptyState('No pending places', Icons.storefront_outlined)
               : RefreshIndicator(
     onRefresh: () async => _refreshAll(),
     child: ListView.builder(
@@ -97,7 +97,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
-              ? _EmptyState('No pending events', Icons.event_outlined)
+              ? const _EmptyState('No pending events', Icons.event_outlined)
               : RefreshIndicator(
     onRefresh: () async => _refreshAll(),
     child: ListView.builder(
@@ -117,7 +117,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Error: $e')),
             data: (list) => list.isEmpty
-              ? _EmptyState('No pending claims', Icons.verified_outlined)
+              ? const _EmptyState('No pending claims', Icons.verified_outlined)
               : RefreshIndicator(
     onRefresh: () async => _refreshAll(),
     child: ListView.builder(
@@ -137,7 +137,7 @@ Consumer(builder: (_, ref, __) {
     loading: () => const Center(child: CircularProgressIndicator()),
     error: (e, _) => Center(child: Text('Error: $e')),
     data: (list) => list.isEmpty
-      ? _EmptyState('No pending reports', Icons.flag_outlined)
+      ? const _EmptyState('No pending reports', Icons.flag_outlined)
      : RefreshIndicator(
     onRefresh: () async => _refreshAll(),
     child: ListView.builder(
@@ -280,9 +280,11 @@ class _PlaceTile extends ConsumerWidget {
   Future<void> _action(BuildContext context, WidgetRef ref, String status) async {
     await ref.read(claimRepoProvider).updatePlaceStatus(place['id'], status);
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(status == 'approved' ? '✅ Place approved!' : 'Place rejected.'),
       backgroundColor: status == 'approved' ? AppTheme.primary : Colors.red));
+    }
   }
 }
 
@@ -363,9 +365,11 @@ class _EventTile extends ConsumerWidget {
   Future<void> _action(BuildContext context, WidgetRef ref, String status) async {
     await ref.read(claimRepoProvider).updateEventStatus(event['id'], status);
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(status == 'approved' ? '✅ Event approved!' : 'Event rejected.'),
       backgroundColor: status == 'approved' ? AppTheme.primary : Colors.red));
+    }
   }
 }
 
@@ -441,15 +445,19 @@ class _ClaimTile extends ConsumerWidget {
       claimantId: claim['claimant_id'],
     );
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content: Text('✅ Claim approved!'), backgroundColor: AppTheme.primary));
+    }
   }
 
   Future<void> _reject(BuildContext context, WidgetRef ref) async {
     await ref.read(claimRepoProvider).rejectClaim(claim['id']);
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
       content: Text('Claim rejected.'), backgroundColor: Colors.red));
+    }
   }
 }
 
@@ -574,15 +582,19 @@ class _ReportTile extends ConsumerWidget {
   Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
     await ref.read(reportRepoProvider).dismissReport(report['id']);
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Report dismissed.')));
+    }
   }
 
   Future<void> _markReviewed(BuildContext context, WidgetRef ref) async {
     await ref.read(reportRepoProvider).markReviewed(report['id']);
     onAction();
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Marked as reviewed.')));
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
@@ -628,12 +640,16 @@ class _ReportTile extends ConsumerWidget {
       onAction();
       onAction();
 await Future.delayed(const Duration(milliseconds: 300));
-if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+if (context.mounted) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('✅ ${label[0].toUpperCase()}${label.substring(1)} deleted.'),
         backgroundColor: AppTheme.primary));
+}
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 }

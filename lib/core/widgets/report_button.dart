@@ -102,8 +102,10 @@ class ReportButton extends ConsumerWidget {
                       backgroundColor: AppTheme.primary));
                   }
                 } catch (e) {
-                  if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
                     SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                  }
                 }
               },
               child: const Text('Submit Report'),

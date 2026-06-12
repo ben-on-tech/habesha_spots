@@ -51,10 +51,12 @@ class _BookmarkButtonState extends ConsumerState<BookmarkButton> {
 
   @override
 Widget build(BuildContext context) {
-  if (_loading) return const SizedBox(
+  if (_loading) {
+    return const SizedBox(
     width: 40, height: 40,
     child: Center(child: SizedBox(width: 18, height: 18,
       child: CircularProgressIndicator(strokeWidth: 2))));
+  }
   return IconButton(
     icon: Icon(
       _saved ? Icons.bookmark : Icons.bookmark_outline,

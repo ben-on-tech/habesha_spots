@@ -36,7 +36,7 @@ class SavedScreen extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (items) => items.isEmpty
-                ? _EmptyState('No saved places yet', Icons.storefront_outlined)
+                ? const _EmptyState('No saved places yet', Icons.storefront_outlined)
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: items.length,
@@ -55,7 +55,7 @@ class SavedScreen extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (items) => items.isEmpty
-                ? _EmptyState('No saved events yet', Icons.event_outlined)
+                ? const _EmptyState('No saved events yet', Icons.event_outlined)
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: items.length,

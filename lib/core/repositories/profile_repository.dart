@@ -33,7 +33,7 @@ class ProfileRepository {
   final bytes = await file.readAsBytes();
   await supabase.storage.from('avatars').uploadBinary(
     path, bytes,
-    fileOptions: FileOptions(upsert: true, contentType: 'image/jpeg'),
+    fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
   );
   return supabase.storage.from('avatars').getPublicUrl(path);
 }

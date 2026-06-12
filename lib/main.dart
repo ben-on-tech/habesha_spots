@@ -62,7 +62,9 @@ Future<void> main() async {
 FlutterError.onError = (details) {
   if (details.exception.toString().contains('404') ||
       details.exception.toString().contains('image') ||
-      details.exception.toString().contains('cache')) return;
+      details.exception.toString().contains('cache')) {
+    return;
+  }
   FlutterError.presentError(details);
 };
   FlutterNativeSplash.remove();

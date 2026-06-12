@@ -28,8 +28,10 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
         .upsert({'id': uid, 'role': _selected}, onConflict: 'id');
     if (mounted) context.go('/');
   } catch (e) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+    }
   } finally {
     if (mounted) setState(() => _loading = false);
   }

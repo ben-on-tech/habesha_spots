@@ -228,12 +228,16 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     setState(() => _loading = true);
     try {
       await ref.read(claimRepoProvider).submitClaim(eventId: widget.eventId, message: message);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('✅ Claim submitted! We will review and notify you.'),
         backgroundColor: AppTheme.primary));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

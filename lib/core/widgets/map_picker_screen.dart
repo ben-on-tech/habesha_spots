@@ -43,8 +43,10 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       setState(() => _selectedLocation = location);
       _mapController.move(location, 15);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not get location: $e')));
+      }
     } finally {
       if (mounted) setState(() => _loadingLocation = false);
     }

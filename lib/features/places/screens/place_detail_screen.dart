@@ -347,8 +347,10 @@ class _PlaceDetailView extends ConsumerWidget {
                   ref.invalidate(placesProvider);
                   ref.invalidate(featuredPlacesProvider);
                 } catch (e) {
-                  if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
+                  if (ctx.mounted) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
                     SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                  }
                 }
               },
               child: const Text('Submit Review'),
@@ -480,12 +482,16 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     setState(() => _loading = true);
     try {
       await ref.read(claimRepoProvider).submitClaim(placeId: widget.placeId, message: message);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('✅ Claim submitted! We will review and notify you.'),
         backgroundColor: AppTheme.primary));
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -545,11 +551,15 @@ class _PhotoGallery extends ConsumerWidget {
       final url = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
       await ref.read(placeRepoProvider).addPlacePhoto(place.id, url);
       ref.invalidate(placePhotosProvider(place.id));
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('✅ Photo added!'), backgroundColor: AppTheme.primary));
+      }
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 

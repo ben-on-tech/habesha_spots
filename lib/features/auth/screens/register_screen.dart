@@ -30,8 +30,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (mounted) context.pushReplacement('/auth/role');
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -85,8 +87,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 }
   } catch (e) {
     debugPrint('GOOGLE ERROR: $e');
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$e'), backgroundColor: Colors.red));
+    }
   } finally {
     if (mounted) setState(() => _loading = false);
   }

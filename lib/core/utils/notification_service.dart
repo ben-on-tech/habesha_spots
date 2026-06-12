@@ -55,7 +55,7 @@ class NotificationService {
       notification.hashCode,
       notification.title,
       notification.body,
-      NotificationDetails(android: AndroidNotificationDetails(
+      const NotificationDetails(android: AndroidNotificationDetails(
         _channelId, _channelName,
         importance: Importance.high,
         priority: Priority.high,

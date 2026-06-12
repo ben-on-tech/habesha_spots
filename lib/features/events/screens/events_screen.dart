@@ -194,9 +194,9 @@ class EventCard extends StatelessWidget {
           Container(
             width: 72,
             padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppTheme.primary,
-              borderRadius: const BorderRadius.horizontal(left: Radius.circular(16))),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(16))),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(DateFormat('MMM').format(event.startsAt).toUpperCase(),
                 style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),

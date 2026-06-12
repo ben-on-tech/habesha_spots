@@ -25,11 +25,15 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
         : '+251${_phone.text.trim()}';
       await supabase.auth.signInWithOtp(phone: phone);
       setState(() => _otpSent = true);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('OTP sent to your phone!'), backgroundColor: AppTheme.primary));
+      }
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -49,8 +53,10 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
       );
       if (mounted) context.go('/auth/role');
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

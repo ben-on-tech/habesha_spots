@@ -35,6 +35,7 @@ dependencies:
   flutter_map: ^6.1.0
   latlong2: ^0.9.0
 
+  shared_preferences: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -44,8 +45,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
-    - assets/icons/
-    - assets/icon/      # add this line
+    - assets/icon/
 
 flutter_launcher_icons:
   android: true

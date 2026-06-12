@@ -44,7 +44,7 @@ final data = await q.order('created_at', ascending: false).range(offset, offset 
   final path = '$placeId/${DateTime.now().millisecondsSinceEpoch}.jpg';
   await supabase.storage.from('place-photos').uploadBinary(
     path, Uint8List.fromList(bytes),
-    fileOptions: FileOptions(contentType: 'image/jpeg'),
+    fileOptions: const FileOptions(contentType: 'image/jpeg'),
   );
   return supabase.storage.from('place-photos').getPublicUrl(path);
 }
@@ -112,7 +112,7 @@ Future<String> uploadReviewPhoto(String placeId, List<int> bytes) async {
   final path = 'reviews/$placeId/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
   await supabase.storage.from('place-photos').uploadBinary(
     path, Uint8List.fromList(bytes),
-    fileOptions: FileOptions(contentType: 'image/jpeg'),
+    fileOptions: const FileOptions(contentType: 'image/jpeg'),
   );
   return supabase.storage.from('place-photos').getPublicUrl(path);
 }

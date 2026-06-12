@@ -58,9 +58,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('DSpot', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w800)),
-          const Text('Discover where you at', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          Text('Discover where you at', style: TextStyle(fontSize: 12, color: Colors.grey)),
         ]),
         actions: [
           IconButton(icon: const Icon(Icons.search), onPressed: () => context.go('/search')),
@@ -236,7 +236,7 @@ class _FeaturedCard extends StatelessWidget {
                 Row(children: [
                   const Icon(Icons.star, color: AppTheme.gold, size: 13),
                   const SizedBox(width: 3),
-                  Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'}',
+                  Text(place.avgRating?.toStringAsFixed(1) ?? '0.0',
                     style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(width: 4),
                   Text('(${place.reviewCount})',
@@ -308,7 +308,7 @@ class PlaceCard extends StatelessWidget {
                 RatingBarIndicator(rating: (place.avgRating ?? 0).toDouble(), itemSize: 16,
                   itemBuilder: (_, __) => const Icon(Icons.star, color: AppTheme.gold)),
                 const SizedBox(width: 6),
-                Text('${place.avgRating?.toStringAsFixed(1) ?? '0.0'}',
+                Text(place.avgRating?.toStringAsFixed(1) ?? '0.0',
                   style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
                 Text('(${place.reviewCount})',

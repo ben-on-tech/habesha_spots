@@ -42,7 +42,7 @@ class EventRepository {
     final path = '$eventId/${DateTime.now().millisecondsSinceEpoch}.jpg';
     await supabase.storage.from('event-covers').uploadBinary(
       path, Uint8List.fromList(bytes),
-      fileOptions: FileOptions(contentType: 'image/jpeg'),
+      fileOptions: const FileOptions(contentType: 'image/jpeg'),
     );
     return supabase.storage.from('event-covers').getPublicUrl(path);
   }

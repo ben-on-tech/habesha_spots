@@ -49,8 +49,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -104,8 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
 }
   } catch (e) {
     debugPrint('GOOGLE ERROR: $e');
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$e'), backgroundColor: Colors.red));
+    }
   } finally {
     if (mounted) setState(() => _loading = false);
   }

@@ -166,11 +166,13 @@ class _NearbyMapList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    if (isEmpty) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.location_searching, size: 64, color: Colors.grey),
       const SizedBox(height: 16),
       Text(emptyMessage, style: const TextStyle(color: Colors.grey)),
     ]));
+    }
 
     return Column(children: [
       SizedBox(
