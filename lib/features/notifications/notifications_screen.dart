@@ -5,6 +5,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../app/theme.dart';
 import '../../core/models/notification_model.dart';
 import '../../core/repositories/notification_repository.dart';
+import 'dart:async';
 
 final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
   return ref.read(notificationRepoProvider).getNotifications();
@@ -99,10 +100,13 @@ class NotificationsScreen extends ConsumerWidget {
                     color: Colors.red,
                     child: const Icon(Icons.delete_outline, color: Colors.white)),
                   onDismissed: (_) async {
-                    await ref.read(notificationRepoProvider).deleteNotification(notifications[i].id);
-                    ref.invalidate(notificationsProvider);
-                    ref.invalidate(unreadCountProvider);
-                  },
+  // Delete without waiting for provider rebuild
+  unawaited(ref.read(notificationRepoProvider).deleteNotification(notifications[i].id));
+  unawaited(Future.microtask(() {
+    ref.invalidate(notificationsProvider);
+    ref.invalidate(unreadCountProvider);
+  }));
+},
                   child: _NotificationTile(
                     notification: notifications[i],
                     onTap: () async {
