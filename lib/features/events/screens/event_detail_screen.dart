@@ -14,7 +14,7 @@ import '../../../core/widgets/report_button.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-final eventDetailProvider = FutureProvider.family<Event, String>((ref, id) async {
+final eventDetailProvider = FutureProvider.autoDispose.family<Event, String>((ref, id) async {
   return ref.read(eventRepoProvider).getById(id);
 });
 

@@ -20,16 +20,16 @@ import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/report_button.dart';
 import 'home_screen.dart';
 
-final placeDetailProvider = FutureProvider.family<Place, String>((ref, id) async {
+final placeDetailProvider = FutureProvider.autoDispose.family<Place, String>((ref, id) async {
   return ref.read(placeRepoProvider).getById(id);
 });
-final reviewsProvider = FutureProvider.family<List<Review>, String>((ref, placeId) async {
+final reviewsProvider = FutureProvider.autoDispose.family<List<Review>, String>((ref, placeId) async {
   return ref.read(placeRepoProvider).getReviews(placeId);
 });
-final myReviewProvider = FutureProvider.family<Review?, String>((ref, placeId) async {
+final myReviewProvider = FutureProvider.autoDispose.family<Review?, String>((ref, placeId) async {
   return ref.read(placeRepoProvider).getMyReview(placeId);
 });
-final placePhotosProvider = FutureProvider.family<List<Map<String,dynamic>>, String>((ref, placeId) async {
+final placePhotosProvider = FutureProvider.autoDispose.family<List<Map<String,dynamic>>, String>((ref, placeId) async {
   return ref.read(placeRepoProvider).getPlacePhotos(placeId);
 });
 

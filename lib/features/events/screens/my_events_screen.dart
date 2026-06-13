@@ -6,7 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/models/event.dart';
 import '../../../core/repositories/event_repository.dart';
 
-final myEventsProvider = FutureProvider<List<Event>>((ref) async {
+final myEventsProvider = FutureProvider.autoDispose<List<Event>>((ref) async {
   return ref.read(eventRepoProvider).getMyEvents();
 });
 

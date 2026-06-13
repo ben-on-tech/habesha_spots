@@ -34,6 +34,24 @@ class BookmarkRepository {
     await q;
   }
 
+  Future<void> clearAllPlaces() async {
+    final uid = supabase.auth.currentUser!.id;
+    await supabase
+        .from('bookmarks')
+        .delete()
+        .eq('user_id', uid)
+        .not('place_id', 'is', null);
+  }
+
+  Future<void> clearAllEvents() async {
+    final uid = supabase.auth.currentUser!.id;
+    await supabase
+        .from('bookmarks')
+        .delete()
+        .eq('user_id', uid)
+        .not('event_id', 'is', null);
+  }
+
   Future<List<Map<String, dynamic>>> getSavedPlaces() async {
     final uid = supabase.auth.currentUser!.id;
     final data = await supabase

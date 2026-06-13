@@ -5,16 +5,16 @@ import '../../core/repositories/claim_repository.dart';
 import '../../core/repositories/report_repository.dart';
 import 'package:go_router/go_router.dart';
 
-final pendingClaimsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final pendingClaimsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingClaims();
 });
-final pendingPlacesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final pendingPlacesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingPlaces();
 });
-final pendingEventsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final pendingEventsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return ref.read(claimRepoProvider).getPendingEvents();
 });
-final pendingReportsProvider = FutureProvider<List<Map<String,dynamic>>>((ref) async {
+final pendingReportsProvider = FutureProvider.autoDispose<List<Map<String,dynamic>>>((ref) async {
   return ref.read(reportRepoProvider).getPendingReports();
 });
 

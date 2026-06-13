@@ -7,19 +7,28 @@ import '../../core/models/notification_model.dart';
 import '../../core/repositories/notification_repository.dart';
 import 'dart:async';
 
-final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+final notificationsProvider = FutureProvider.autoDispose<List<AppNotification>>((ref) async {
   return ref.read(notificationRepoProvider).getNotifications();
 });
 
-final unreadCountProvider = FutureProvider<int>((ref) async {
+final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   return ref.read(notificationRepoProvider).getUnreadCount();
 });
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  // Ids removed optimistically so a dismissed item leaves the tree immediately,
+  // before the async delete + provider refetch complete.
+  final Set<String> _dismissedIds = {};
+
+  @override
+  Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(notificationsProvider);
 
     return Scaffold(
@@ -77,7 +86,9 @@ class NotificationsScreen extends ConsumerWidget {
       body: notificationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
-        data: (notifications) => notifications.isEmpty
+        data: (all) {
+          final notifications = all.where((n) => !_dismissedIds.contains(n.id)).toList();
+          return notifications.isEmpty
           ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.notifications_none, size: 64, color: Colors.grey),
               SizedBox(height: 16),
@@ -99,9 +110,11 @@ class NotificationsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(right: 20),
                     color: Colors.red,
                     child: const Icon(Icons.delete_outline, color: Colors.white)),
-                  onDismissed: (_) async {
-  // Delete without waiting for provider rebuild
-  unawaited(ref.read(notificationRepoProvider).deleteNotification(notifications[i].id));
+                  onDismissed: (_) {
+  final id = notifications[i].id;
+  // Remove from the tree synchronously so Dismissible's contract is met.
+  setState(() => _dismissedIds.add(id));
+  unawaited(ref.read(notificationRepoProvider).deleteNotification(id));
   unawaited(Future.microtask(() {
     ref.invalidate(notificationsProvider);
     ref.invalidate(unreadCountProvider);
@@ -122,7 +135,8 @@ class NotificationsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-            ),
+            );
+        },
       ),
     );
   }

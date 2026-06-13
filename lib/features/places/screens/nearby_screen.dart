@@ -11,7 +11,7 @@ import '../../../core/models/event.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/repositories/event_repository.dart';
 
-final _nearbyDataProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final _nearbyDataProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   LocationPermission permission = await Geolocator.checkPermission();
   if (permission == LocationPermission.denied) {
     permission = await Geolocator.requestPermission();

@@ -12,11 +12,11 @@ import '../../notifications/notifications_screen.dart';
 
 final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
 
-final placesProvider = FutureProvider.family<List<Place>, String>((ref, category) async {
+final placesProvider = FutureProvider.autoDispose.family<List<Place>, String>((ref, category) async {
   return ref.read(placeRepoProvider).getPlaces(category: category);
 });
 
-final featuredPlacesProvider = FutureProvider<List<Place>>((ref) async {
+final featuredPlacesProvider = FutureProvider.autoDispose<List<Place>>((ref) async {
   return ref.read(placeRepoProvider).getFeaturedPlaces();
 });
 

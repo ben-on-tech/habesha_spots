@@ -13,7 +13,7 @@ import '../../../features/profile/screens/my_reviews_screen.dart';
 import '../../../features/profile/screens/saved_screen.dart';
 import '../../../features/admin/claims_screen.dart';
 
-final profileProvider = FutureProvider<UserProfile>((ref) async {
+final profileProvider = FutureProvider.autoDispose<UserProfile>((ref) async {
   // Small delay to ensure auth session is ready
   final uid = supabase.auth.currentUser?.id;
   if (uid == null) throw Exception('Not authenticated');

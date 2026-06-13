@@ -5,11 +5,11 @@ import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
 import '../../../core/repositories/bookmark_repository.dart';
 
-final savedPlacesProvider = FutureProvider<List<Map<String,dynamic>>>((ref) async {
+final savedPlacesProvider = FutureProvider.autoDispose<List<Map<String,dynamic>>>((ref) async {
   return ref.read(bookmarkRepoProvider).getSavedPlaces();
 });
 
-final savedEventsProvider = FutureProvider<List<Map<String,dynamic>>>((ref) async {
+final savedEventsProvider = FutureProvider.autoDispose<List<Map<String,dynamic>>>((ref) async {
   return ref.read(bookmarkRepoProvider).getSavedEvents();
 });
 
@@ -23,6 +23,52 @@ class SavedScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Saved'),
+          actions: [
+            Builder(builder: (context) {
+              return PopupMenuButton<String>(
+                onSelected: (value) async {
+                  if (value != 'clear_all') return;
+                  final isPlaces = DefaultTabController.of(context).index == 0;
+                  final label = isPlaces ? 'places' : 'events';
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text('Clear all saved $label?'),
+                      content: Text('This will remove all your saved $label.'),
+                      actions: [
+                        Row(children: [
+                          Expanded(child: OutlinedButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'))),
+                          const SizedBox(width: 12),
+                          Expanded(child: ElevatedButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                            child: const Text('Clear All'))),
+                        ]),
+                      ],
+                    ),
+                  );
+                  if (confirm != true) return;
+                  final repo = ref.read(bookmarkRepoProvider);
+                  if (isPlaces) {
+                    await repo.clearAllPlaces();
+                    ref.invalidate(savedPlacesProvider);
+                  } else {
+                    await repo.clearAllEvents();
+                    ref.invalidate(savedEventsProvider);
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'clear_all', child: Row(children: [
+                    Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                    SizedBox(width: 10),
+                    Text('Clear all', style: TextStyle(color: Colors.red)),
+                  ])),
+                ],
+              );
+            }),
+          ],
           bottom: const TabBar(tabs: [
             Tab(text: 'Places'),
             Tab(text: 'Events'),

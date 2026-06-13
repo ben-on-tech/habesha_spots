@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/bookmark_repository.dart';
 import '../../app/theme.dart';
+import '../../features/profile/screens/saved_screen.dart';
 
 
 
@@ -43,6 +44,8 @@ class _BookmarkButtonState extends ConsumerState<BookmarkButton> {
     } else {
       await repo.bookmark(placeId: widget.placeId, eventId: widget.eventId);
     }
+    if (widget.placeId != null) ref.invalidate(savedPlacesProvider);
+    if (widget.eventId != null) ref.invalidate(savedEventsProvider);
   } catch (e) {
     if (mounted) setState(() => _saved = wasBookmarked);
     debugPrint('Bookmark error: $e');

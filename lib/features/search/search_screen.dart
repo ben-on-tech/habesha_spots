@@ -11,12 +11,12 @@ import '../events/screens/events_screen.dart';
 final searchQueryProvider = StateProvider<String>((ref) => '');
 final searchTabProvider   = StateProvider<int>((ref) => 0);
 
-final searchPlacesProvider = FutureProvider.family<List<Place>, String>((ref, q) async {
+final searchPlacesProvider = FutureProvider.autoDispose.family<List<Place>, String>((ref, q) async {
   if (q.isEmpty) return [];
   return ref.read(placeRepoProvider).getPlaces(query: q);
 });
 
-final searchEventsProvider = FutureProvider.family<List<Event>, String>((ref, q) async {
+final searchEventsProvider = FutureProvider.autoDispose.family<List<Event>, String>((ref, q) async {
   if (q.isEmpty) return [];
   return ref.read(eventRepoProvider).searchEvents(query: q);
 });

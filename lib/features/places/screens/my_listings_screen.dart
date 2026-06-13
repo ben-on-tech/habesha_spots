@@ -5,7 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/models/place.dart';
 import '../../../core/repositories/place_repository.dart';
 
-final myListingsProvider = FutureProvider<List<Place>>((ref) async {
+final myListingsProvider = FutureProvider.autoDispose<List<Place>>((ref) async {
   return ref.read(placeRepoProvider).getMyPlaces();
 });
 

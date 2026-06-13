@@ -10,7 +10,7 @@ import '../../../core/utils/constants.dart';
 final eventCategoryProvider  = StateProvider<String>((ref) => 'all');
 final eventDateFilterProvider = StateProvider<String>((ref) => 'upcoming');
 
-final eventsProvider = FutureProvider.family<List<Event>, String>((ref, filterKey) async {
+final eventsProvider = FutureProvider.autoDispose.family<List<Event>, String>((ref, filterKey) async {
   final parts      = filterKey.split('|');
   final category   = parts[0];
   final dateFilter = parts[1];

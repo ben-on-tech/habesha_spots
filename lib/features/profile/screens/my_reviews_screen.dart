@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/supabase_client.dart';
 
-final myReviewsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final myReviewsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final uid = supabase.auth.currentUser!.id;
   final data = await supabase
       .from('reviews')
