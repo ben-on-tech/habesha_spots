@@ -60,7 +60,15 @@ serve(async (req) => {
         place_id: placeId ?? null,
         event_id: eventId ?? null,
       }))
-      await supabase.from('notifications').insert(notifs)
+      const { error: insertError } = await supabase.from('notifications').insert(notifs)
+      // Fail loudly: a rejected insert (e.g. unknown enum `type`) must NOT look like
+      // success. Returning here also skips the push so the two stay consistent.
+      if (insertError) {
+        return new Response(
+          JSON.stringify({ error: `notifications insert failed: ${insertError.message}` }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
     }
 
     // Send FCM push notifications

@@ -110,6 +110,32 @@ create policy "Admins update any event" on events for update using (exists(selec
 create index events_status_idx on events(status);
 create index events_starts_at_idx on events(starts_at);
 
+-- Notifications (in-app center + FCM push via the send-notification Edge Function).
+-- `type` is an enum: adding a new kind requires `alter type notification_type add
+-- value if not exists '<new_type>';` run on its own, BEFORE any insert that uses it.
+create type notification_type as enum (
+  'place_approved','place_rejected','event_approved','event_rejected',
+  'claim_approved','claim_rejected','new_place','new_event','announcement'
+);
+create table notifications (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  title text not null,
+  body text not null,
+  type notification_type not null,
+  place_id uuid references places(id) on delete cascade,
+  event_id uuid references events(id) on delete cascade,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table notifications enable row level security;
+-- Users only ever see/manage their own. Inserts come from the Edge Function using
+-- the service role key, which bypasses RLS (so no insert policy is needed here).
+create policy "Users read own notifications" on notifications for select using (auth.uid()=user_id);
+create policy "Users update own notifications" on notifications for update using (auth.uid()=user_id);
+create policy "Users delete own notifications" on notifications for delete using (auth.uid()=user_id);
+create index notifications_user_id_idx on notifications(user_id, created_at desc);
+
 -- Storage buckets (also create via Supabase Dashboard > Storage if these fail)
 insert into storage.buckets(id,name,public) values('place-photos','place-photos',true),('event-covers','event-covers',true),('avatars','avatars',true) on conflict do nothing;
 create policy "Public read place-photos" on storage.objects for select using (bucket_id='place-photos');

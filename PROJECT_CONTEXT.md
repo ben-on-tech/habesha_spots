@@ -188,7 +188,6 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 > `schema.sql` and must exist via additional (uncommitted/separate) migrations:
 > - `places.claimed_by` column + `claimed_by_profile` join (claim feature)
 > - `profiles.fcm_token` column (push tokens)
-> - the **`notifications`** table (`user_id, title, body, type, place_id, event_id, is_read, created_at`)
 > - `claims` / `reports` / `bookmarks` tables (implied by their repositories)
 > - the **`get_nearby_places`** Postgres RPC (radius search used by Nearby)
 >
@@ -228,7 +227,10 @@ Auth methods supported: email/password (register/login), **Google Sign-In**, and
 2. A server-side trigger or app action calls the **`send-notification` Edge Function** with
    target `userIds` + `tokens` + payload.
 3. The function **inserts notification rows** (powering the in-app center) **and** pushes via
-   **FCM HTTP v1** (auth'd with a service-account-signed JWT).
+   **FCM HTTP v1** (auth'd with a service-account-signed JWT). The insert is checked: if it
+   fails (e.g. a `type` value missing from the `notification_type` enum) the function returns
+   500 and skips the push, so the in-app row and push never silently diverge. `notifications.type`
+   is a Postgres enum — adding a new kind needs `alter type notification_type add value …` first.
 4. On device: foreground messages → shown via `flutter_local_notifications`; background/terminated
    → handled by the top-level `firebaseMessagingBackgroundHandler` in `main.dart`.
 5. In-app: `notifications_screen` reads via `NotificationRepository`
@@ -252,9 +254,10 @@ color) plus a push. No schema change; reuses the existing pipeline end-to-end.
 - **Firebase**: `android/app/google-services.json` must be present (it is, in-repo).
 - **Edge function secrets** (set in Supabase): `FIREBASE_SERVICE_ACCOUNT` (JSON),
   `SB_URL`, `SB_SERVICE_ROLE_KEY`.
-- **DB setup**: run `supabase/schema.sql` — but note it's partial (§5); the `notifications`,
+- **DB setup**: run `supabase/schema.sql` — but note it's still partial (§5); the
   `claims`, `reports`, `bookmarks` tables, the `claimed_by`/`fcm_token` columns, and the
-  `get_nearby_places` RPC must be applied separately.
+  `get_nearby_places` RPC must be applied separately. (The `notifications` table +
+  `notification_type` enum are now in `schema.sql`.)
 - Branding/icons regenerate via `flutter_launcher_icons` / `flutter_native_splash`
   (Android-only as configured).
 
