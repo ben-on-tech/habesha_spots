@@ -61,6 +61,8 @@ class ProfileScreen extends ConsumerWidget {
             const Divider(height: 32),
             _ActionTile(Icons.admin_panel_settings_outlined, 'Pending Claims',
               () => context.push('/admin/claims')),
+            _ActionTile(Icons.campaign_outlined, 'New Announcement',
+              () => context.push('/admin/announcement')),
           ],
           const Divider(height: 32),
           _ActionTile(Icons.bookmark_outline, 'Saved', () => context.push('/saved')),

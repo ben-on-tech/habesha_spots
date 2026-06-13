@@ -157,6 +157,7 @@ class _NotificationTile extends StatelessWidget {
       case 'claim_rejected': return Icons.verified_outlined;
       case 'new_place':      return Icons.location_pin;
       case 'new_event':      return Icons.celebration;
+      case 'announcement':   return Icons.campaign;
       default:               return Icons.notifications;
     }
   }
@@ -164,6 +165,7 @@ class _NotificationTile extends StatelessWidget {
   Color _getColor() {
     if (notification.type.contains('rejected')) return Colors.red;
     if (notification.type.contains('approved')) return Colors.green;
+    if (notification.type == 'announcement') return AppTheme.accent;
     return AppTheme.primary;
   }
 

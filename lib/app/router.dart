@@ -15,6 +15,7 @@ import '../features/search/search_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/admin/claims_screen.dart';
+import '../features/admin/announcement_screen.dart';
 import '../features/places/screens/my_listings_screen.dart';
 import '../features/events/screens/my_events_screen.dart';
 import '../features/places/screens/edit_place_screen.dart';
@@ -58,6 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/auth/role',     builder: (_, __) => const RoleSelectScreen()),
     GoRoute(path: '/auth/phone', builder: (_, __) => const PhoneAuthScreen()),
     GoRoute(path: '/admin/claims', builder: (_, __) => const ClaimsScreen()),
+    GoRoute(path: '/admin/announcement', builder: (_, __) => const AnnouncementScreen()),
     GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen()),
     GoRoute(path: '/my-events',   builder: (_, __) => const MyEventsScreen()),
     GoRoute(path: '/my-reviews', builder: (_, __) => const MyReviewsScreen()),

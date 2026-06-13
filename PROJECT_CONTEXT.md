@@ -216,7 +216,7 @@ Auth methods supported: email/password (register/login), **Google Sign-In**, and
 - Events: `/event/create`, `/event/:id`, `/my-events`
 - Profile: `/profile/edit`, `/my-reviews`, `/saved`
 - Notifications: `/notifications`
-- Admin: `/admin/claims`
+- Admin: `/admin/claims`, `/admin/announcement` (broadcast to all users)
 - Auth: `/auth/login`, `/auth/register`, `/auth/role`, `/auth/phone`, `/onboarding`
 
 ---
@@ -233,6 +233,13 @@ Auth methods supported: email/password (register/login), **Google Sign-In**, and
    → handled by the top-level `firebaseMessagingBackgroundHandler` in `main.dart`.
 5. In-app: `notifications_screen` reads via `NotificationRepository`
    (list, unread count, mark-read, mark-all-read, clear-all, delete-one).
+
+**Admin announcements:** admins can broadcast via `/admin/announcement`
+(`announcement_screen`, linked from the Profile screen for `isAdmin` users).
+`NotificationRepository.sendAnnouncement(title, body)` fetches all `profiles`,
+then calls the same `send-notification` Edge Function with every user's id + token
+and `type: 'announcement'` — so each user gets an in-app row (megaphone icon, accent
+color) plus a push. No schema change; reuses the existing pipeline end-to-end.
 
 ---
 

@@ -55,4 +55,27 @@ Future<void> deleteNotification(String id) async {
       .delete()
       .eq('id', id);
 }
+
+  /// Admin: broadcast an announcement to every user.
+  /// Inserts an in-app notification for all users and pushes FCM to those
+  /// with a token. Returns the number of recipients. Reuses the existing
+  /// `send-notification` edge function (DB insert + push in one call).
+  Future<int> sendAnnouncement({required String title, required String body}) async {
+    final profiles = await supabase.from('profiles').select('id, fcm_token');
+    final userIds = (profiles as List).map((p) => p['id'] as String).toList();
+    final tokens = profiles
+        .map((p) => p['fcm_token'])
+        .whereType<String>()
+        .toList();
+    if (userIds.isEmpty) return 0;
+
+    await supabase.functions.invoke('send-notification', body: {
+      'tokens': tokens,
+      'userIds': userIds,
+      'title': title,
+      'body': body,
+      'type': 'announcement',
+    });
+    return userIds.length;
+  }
 }
