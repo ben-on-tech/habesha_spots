@@ -83,7 +83,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             ),
           ]),
           IconButton(
-            icon: const Icon(Icons.near_me_outlined),
+            tooltip: 'Near Me',
+            icon: const Icon(Icons.pin_drop_outlined),
             onPressed: () => context.push('/nearby'),
           ),
         ],
