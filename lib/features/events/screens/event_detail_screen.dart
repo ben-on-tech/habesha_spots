@@ -9,6 +9,7 @@ import '../../../core/repositories/event_repository.dart';
 import '../../../core/repositories/claim_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/widgets/bookmark_button.dart';
+import '../../../core/widgets/category_marker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/widgets/report_button.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -127,7 +128,7 @@ class _EventDetailView extends StatelessWidget {
             Marker(
               point: LatLng(event.lat!, event.lng!),
               width: 48, height: 48,
-              child: const Icon(Icons.location_pin, color: AppTheme.primary, size: 48),
+              child: CategoryMarker(category: event.category, isEvent: true, size: 48),
             ),
           ]),
         ],

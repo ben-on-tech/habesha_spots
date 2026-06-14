@@ -17,6 +17,7 @@ import '../../../core/repositories/claim_repository.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/widgets/bookmark_button.dart';
+import '../../../core/widgets/category_marker.dart';
 import '../../../core/widgets/report_button.dart';
 import 'home_screen.dart';
 
@@ -189,7 +190,7 @@ class _PlaceDetailView extends ConsumerWidget {
                         Marker(
                           point: LatLng(place.lat!, place.lng!),
                           width: 48, height: 48,
-                          child: const Icon(Icons.location_pin, color: AppTheme.primary, size: 48),
+                          child: CategoryMarker(category: place.category, size: 48),
                         ),
                       ]),
                     ],

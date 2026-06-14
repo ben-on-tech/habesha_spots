@@ -10,6 +10,7 @@ import '../../../core/models/place.dart';
 import '../../../core/models/event.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/repositories/event_repository.dart';
+import '../../../core/widgets/category_marker.dart';
 
 final _nearbyDataProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   LocationPermission permission = await Geolocator.checkPermission();
@@ -100,7 +101,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                       width: 40, height: 40,
                       child: GestureDetector(
                         onTap: () => context.push('/place/${p.id}'),
-                        child: const Icon(Icons.location_pin, color: AppTheme.primary, size: 40)),
+                        child: CategoryMarker(category: p.category, size: 40)),
                     )),
                 ],
                 isEmpty: places.isEmpty,
@@ -130,7 +131,7 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
                       width: 40, height: 40,
                       child: GestureDetector(
                         onTap: () => context.push('/event/${e.id}'),
-                        child: const Icon(Icons.location_pin, color: AppTheme.accent, size: 40)),
+                        child: CategoryMarker(category: e.category, isEvent: true, size: 40)),
                     )),
                 ],
                 isEmpty: events.isEmpty,
