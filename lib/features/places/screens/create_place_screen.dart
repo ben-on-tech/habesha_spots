@@ -1,4 +1,5 @@
 
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +27,8 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   final _web    = TextEditingController();
   String _category = 'food';
   XFile? _image;
+  final List<XFile> _gallery = [];
+  static const int _maxGallery = 10;
   bool _loading = false;
   double? _lat;
   double? _lng;
@@ -34,6 +37,24 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
   if (f != null) setState(() => _image = f);
 }
+
+  Future<void> _pickGallery() async {
+    final files = await ImagePicker().pickMultiImage(imageQuality: 80);
+    if (files.isEmpty) return;
+    final remaining = _maxGallery - _gallery.length;
+    if (remaining <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You can add up to $_maxGallery gallery photos.')));
+      }
+      return;
+    }
+    setState(() => _gallery.addAll(files.take(remaining)));
+    if (files.length > remaining && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only the first $_maxGallery photos were added.')));
+    }
+  }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -55,11 +76,26 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
         final imageUrl = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
         await supabase.from('places').update({'cover_image_url': imageUrl}).eq('id', place.id);
       }
+      // Gallery photos — best effort: the place is already created, so a failed
+      // upload should not lose the listing. Count failures and warn instead.
+      int failed = 0;
+      for (final photo in _gallery) {
+        try {
+          final bytes = await photo.readAsBytes();
+          final url = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
+          await ref.read(placeRepoProvider).addPlacePhoto(place.id, url);
+        } catch (_) {
+          failed++;
+        }
+      }
       if (mounted) {
   ref.invalidate(pendingPlacesProvider);
-  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-    content: Text('✅ Place submitted! It will appear after admin approval.'),
-    backgroundColor: AppTheme.primary));
+  final msg = failed > 0
+    ? '✅ Place submitted! ($failed photo${failed == 1 ? '' : 's'} failed to upload.)'
+    : '✅ Place submitted! It will appear after admin approval.';
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(msg),
+    backgroundColor: failed > 0 ? Colors.orange : AppTheme.primary));
   context.go('/');
 }
     } catch (e) {
@@ -91,6 +127,56 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
     textAlign: TextAlign.center,
     overflow: TextOverflow.ellipsis),
 ]) : null),
+          ),
+          const SizedBox(height: 20),
+
+          // Gallery photos (optional, multi-select)
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('Gallery Photos',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            Text('${_gallery.length}/$_maxGallery',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+          ]),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 90,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _gallery.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                if (i == 0) {
+                  return GestureDetector(
+                    onTap: _pickGallery,
+                    child: Container(
+                      width: 90, height: 90,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12)),
+                      child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.add_photo_alternate_outlined, color: Colors.grey),
+                        SizedBox(height: 4),
+                        Text('Add', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      ]),
+                    ),
+                  );
+                }
+                final photo = _gallery[i - 1];
+                return Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(File(photo.path), width: 90, height: 90, fit: BoxFit.cover)),
+                  Positioned(
+                    top: 4, right: 4,
+                    child: GestureDetector(
+                      onTap: () => setState(() => _gallery.removeAt(i - 1)),
+                      child: Container(
+                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                        padding: const EdgeInsets.all(4),
+                        child: const Icon(Icons.close, color: Colors.white, size: 14)))),
+                ]);
+              },
+            ),
           ),
           const SizedBox(height: 20),
 

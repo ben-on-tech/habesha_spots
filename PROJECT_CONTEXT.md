@@ -165,7 +165,9 @@ Supabase (Postgres + RLS + Storage + Edge Function)
   trigger (pulls name/avatar from OAuth metadata).
 - `places` — owner-scoped listing with category, geo (`lat`/`lng`), contact, `cover_image_url`,
   moderation `status`, and **denormalized `avg_rating` / `review_count`** maintained by trigger.
-- `place_photos` — gallery photos per place.
+- `place_photos` — gallery photos per place. Added at **creation time** (multi-select, up to
+  10, best-effort) in `create_place_screen`, or one-at-a-time later via the detail screen's
+  `_PhotoGallery` (owner/claimant only). Cover photo is separate (`places.cover_image_url`).
 - `reviews` — one per (place, user) (`unique(place_id,user_id)`), 1–5 rating + body. A trigger
   (`update_place_rating`) recomputes the place's `avg_rating`/`review_count` on any change.
 - `events` — organizer-scoped, category, venue/geo, `starts_at`/`ends_at`, free/price,
