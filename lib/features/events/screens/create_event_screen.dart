@@ -8,6 +8,7 @@ import '../../../core/repositories/event_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
+import '../../../core/utils/geocoding_service.dart';
 
 import 'package:latlong2/latlong.dart';
 import '../../../features/admin/claims_screen.dart';
@@ -34,6 +35,38 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   bool _loading = false;
   double? _lat;
 double? _lng;
+  bool _geocoding = false;
+
+  Future<void> _openMapPicker({double? lat, double? lng}) async {
+    final result = await Navigator.push<LatLng>(context,
+      MaterialPageRoute(builder: (_) => MapPickerScreen(initialLat: lat, initialLng: lng)));
+    if (result != null) setState(() { _lat = result.latitude; _lng = result.longitude; });
+  }
+
+  Future<void> _locateFromAddress() async {
+    if (_city.text.trim().isEmpty && _addr.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a city or address first.')));
+      return;
+    }
+    setState(() => _geocoding = true);
+    LatLng? found;
+    try {
+      found = await GeocodingService().geocode(
+        address: _addr.text.trim(), city: _city.text.trim());
+    } finally {
+      if (mounted) setState(() => _geocoding = false);
+    }
+    if (!mounted) return;
+    if (found == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn\'t find that address — drop the pin manually.')));
+      await _openMapPicker(lat: _lat, lng: _lng);
+    } else {
+      // Confirm-on-map: open the picker centered on the guess for the user to verify.
+      await _openMapPicker(lat: found.latitude, lng: found.longitude);
+    }
+  }
 
   Future<void> _pickDate(bool isStart) async {
     final d = await showDatePicker(
@@ -153,12 +186,16 @@ if (_lng != null) 'lng': _lng,
           TextFormField(controller: _addr, decoration: const InputDecoration(labelText: 'Address', prefixIcon: Icon(Icons.location_on_outlined))),
           const SizedBox(height: 12),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _geocoding ? null : _locateFromAddress,
+            icon: _geocoding
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.travel_explore, size: 18),
+            label: Text(_geocoding ? 'Locating…' : 'Locate on map from address'),
+          ),
+          const SizedBox(height: 8),
 GestureDetector(
-  onTap: () async {
-    final result = await Navigator.push<LatLng>(context,
-      MaterialPageRoute(builder: (_) => MapPickerScreen(initialLat: _lat, initialLng: _lng)));
-    if (result != null) setState(() { _lat = result.latitude; _lng = result.longitude; });
-  },
+  onTap: () => _openMapPicker(lat: _lat, lng: _lng),
   child: Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(

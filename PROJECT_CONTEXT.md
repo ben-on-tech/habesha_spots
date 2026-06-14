@@ -113,8 +113,13 @@ Supabase (Postgres + RLS + Storage + Edge Function)
   - `constants.dart` — `AppConstants`: the canonical **place** & **event** category lists
     (value/label/emoji) used for filters/pickers.
   - `refresh_utils.dart` — shared pull-to-refresh / invalidation helpers.
+  - `geocoding_service.dart` — `GeocodingService`: forward-geocodes a typed `address`+`city`
+    to `lat/lng` via **OSM Nominatim** (no API key; matches the OSM tile stack). Used by the
+    "Locate on map from address" button on both create screens. Best-effort (Ethiopian
+    addresses are unreliable) → always opens `map_picker_screen` for the user to confirm/adjust.
 - **`widgets/`** — reusable UI: `bookmark_button`, `report_button`, `map_picker_screen`
-  (location picker used when creating places/events).
+  (location picker used when creating places/events; pre-drops the pin when given an
+  initial lat/lng, e.g. a geocoded guess).
 
 ### `lib/features/` — vertical slices
 | Feature | Screens | Purpose |
