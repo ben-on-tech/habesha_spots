@@ -106,6 +106,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(children: [
             const SizedBox(height: 24),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/icon/icon.png', width: 56, height: 56, fit: BoxFit.cover)),
+            const SizedBox(height: 24),
             TextFormField(controller: _name,
               decoration: const InputDecoration(labelText: 'Full Name', prefixIcon: Icon(Icons.person_outline))),
             const SizedBox(height: 16),

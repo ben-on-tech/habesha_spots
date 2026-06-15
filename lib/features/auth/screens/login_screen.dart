@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import '../../../app/theme.dart';
 import '../../../core/supabase_client.dart';
 import 'package:flutter/foundation.dart';
 
@@ -125,9 +124,9 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const SizedBox(height: 48),
-            Container(width: 56, height: 56,
-              decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.location_on, color: Colors.white, size: 32)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/icon/icon.png', width: 56, height: 56, fit: BoxFit.cover)),
             const SizedBox(height: 24),
             Text('Welcome back', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
