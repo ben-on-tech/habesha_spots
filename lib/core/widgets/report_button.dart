@@ -66,15 +66,17 @@ class ReportButton extends ConsumerWidget {
             Text('Select a reason for reporting this content.',
               style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
             const SizedBox(height: 16),
-            ...reasons.map((r) => RadioListTile<String>(
-              value: r,
+            RadioGroup<String>(
               groupValue: selectedReason,
-              title: Text(r, style: const TextStyle(fontSize: 14)),
               onChanged: (v) => ss(() => selectedReason = v),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              activeColor: AppTheme.primary,
-            )),
+              child: Column(mainAxisSize: MainAxisSize.min, children: reasons.map((r) => RadioListTile<String>(
+                value: r,
+                title: Text(r, style: const TextStyle(fontSize: 14)),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                activeColor: AppTheme.primary,
+              )).toList()),
+            ),
             if (selectedReason == 'Other') ...[
               const SizedBox(height: 8),
               TextField(

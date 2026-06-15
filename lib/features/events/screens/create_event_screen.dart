@@ -73,6 +73,7 @@ double? _lng;
       context: context, initialDate: DateTime.now().add(const Duration(days: 1)),
       firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
     if (d == null) return;
+    if (!mounted) return;
     final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 18, minute: 0));
     if (t == null) return;
     final dt = DateTime(d.year, d.month, d.day, t.hour, t.minute);

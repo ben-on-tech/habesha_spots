@@ -126,6 +126,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       await ref.read(notificationRepoProvider).markAsRead(notifications[i].id);
                       ref.invalidate(notificationsProvider);
                       ref.invalidate(unreadCountProvider);
+                      if (!context.mounted) return;
                       if (notifications[i].placeId != null) {
                         context.push('/place/${notifications[i].placeId}');
                       } else if (notifications[i].eventId != null) {

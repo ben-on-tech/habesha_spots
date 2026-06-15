@@ -231,7 +231,7 @@ Row(children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: event.isFree ? Colors.green.shade50 : AppTheme.accent.withOpacity(0.1),
+                    color: event.isFree ? Colors.green.shade50 : AppTheme.accent.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6)),
                   child: Text(
                     event.isFree ? 'FREE' : (event.priceLabel ?? 'Paid'),

@@ -234,7 +234,7 @@ class _PlaceTile extends ConsumerWidget {
           Row(children: [
             Expanded(child: Text(place['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(color: AppTheme.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
               child: Text((place['category'] ?? '').toUpperCase(),
                 style: const TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w700))),
           ]),
@@ -316,7 +316,7 @@ class _EventTile extends ConsumerWidget {
           Row(children: [
             Expanded(child: Text(event['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(color: AppTheme.accent.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
               child: Text((event['category'] ?? '').toUpperCase(),
                 style: const TextStyle(color: AppTheme.accent, fontSize: 11, fontWeight: FontWeight.w700))),
           ]),
@@ -406,7 +406,7 @@ class _ClaimTile extends ConsumerWidget {
             ])),
             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isPlace ? AppTheme.primary.withOpacity(0.1) : AppTheme.accent.withOpacity(0.1),
+                color: isPlace ? AppTheme.primary.withValues(alpha: 0.1) : AppTheme.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6)),
               child: Text(isPlace ? 'PLACE' : 'EVENT',
                 style: TextStyle(color: isPlace ? AppTheme.primary : AppTheme.accent, fontSize: 11, fontWeight: FontWeight.w700))),

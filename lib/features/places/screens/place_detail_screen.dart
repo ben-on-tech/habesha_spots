@@ -465,6 +465,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     if (uid == null) return;
     final profileData = await supabase.from('profiles').select('role').eq('id', uid).single();
     final role = profileData['role'];
+    if (!mounted) return;
     if (role != 'business_owner' && role != 'admin') {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Only business owners can claim a place. Change your role in Profile.'),

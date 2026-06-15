@@ -74,7 +74,7 @@ class _EventTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           child: event.coverImageUrl != null
             ? Image.network(event.coverImageUrl!, width: 60, height: 60, fit: BoxFit.cover)
-            : Container(width: 60, height: 60, color: AppTheme.primary.withOpacity(0.1),
+            : Container(width: 60, height: 60, color: AppTheme.primary.withValues(alpha: 0.1),
                 child: const Icon(Icons.event, color: AppTheme.primary)),
         ),
         title: Text(event.title, style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -85,7 +85,7 @@ class _EventTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.1),
+              color: statusColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6)),
             child: Text(statusLabel, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600)),
           ),

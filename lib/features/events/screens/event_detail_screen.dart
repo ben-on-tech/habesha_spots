@@ -172,9 +172,9 @@ class _ClaimedBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppTheme.primary.withOpacity(0.08),
+        color: AppTheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.primary.withOpacity(0.3)),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.verified, color: AppTheme.primary, size: 18),
@@ -208,6 +208,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
 
     final profileData = await supabase.from('profiles').select('role').eq('id', uid).single();
     final role = profileData['role'];
+    if (!mounted) return;
     if (role != 'organizer' && role != 'admin') {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Only event organizers can claim an event. Change your role in Profile.'),

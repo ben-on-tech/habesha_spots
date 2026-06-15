@@ -78,6 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         .single();
     final created = DateTime.parse(createdAt['created_at']);
     final isNew = DateTime.now().difference(created).inSeconds < 30;
+    if (!mounted) return;
     if (isNew) {
       context.go('/auth/role');
     } else {

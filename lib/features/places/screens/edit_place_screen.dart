@@ -132,7 +132,7 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
             validator: (v) => v!.isEmpty ? 'Required' : null),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _category,
+            initialValue: _category,
             decoration: const InputDecoration(labelText: 'Category *'),
             items: AppConstants.placeCategories.where((c) => c['value'] != 'all').map((c) =>
               DropdownMenuItem(value: c['value'], child: Text('${c['emoji']} ${c['label']}'))).toList(),
