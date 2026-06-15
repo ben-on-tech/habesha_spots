@@ -9,6 +9,7 @@
 ## 1. What this app is
 
 **DSpot** (package `dspot`, _formerly "Habesha Spots"_, tagline _"Discover where you at."_) is a
+
 **Flutter mobile app** for discovering Habesha (Ethiopian/Eritrean) **places** (restaurants,
 cafes, lounges, salons, etc.) and **events** in a city. Think a community-curated Yelp +
 Eventbrite for the Habesha diaspora.

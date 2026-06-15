@@ -16,6 +16,7 @@ import '../../../core/models/review.dart';
 import '../../../core/repositories/claim_repository.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
+import '../../../core/utils/maps_launcher.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/category_marker.dart';
 import '../../../core/widgets/report_button.dart';
@@ -75,10 +76,11 @@ class _PlaceDetailView extends ConsumerWidget {
             IconButton(
               icon: const Icon(Icons.share_outlined, color: Colors.white),
               onPressed: () => Share.share(
-                '🏪 Check out ${place.name} on DSpot!\n\n'
+                '🏪 ${place.name}\n\n'
                 '${place.category} • ${place.city}\n'
-                '${place.address ?? ''}\n\n'
-                '⭐ ${place.avgRating?.toStringAsFixed(1) ?? '0.0'} (${place.reviewCount} reviews)',
+                '${place.address != null ? '📍 ${place.address}\n' : ''}'
+                '⭐ ${place.avgRating?.toStringAsFixed(1) ?? '0.0'} (${place.reviewCount} reviews)\n'
+                '\nFound on DSpot — discover where you at.',
               ),
             ),
             ReportButton(placeId: place.id, color: Colors.white),
@@ -195,6 +197,15 @@ class _PlaceDetailView extends ConsumerWidget {
                       ]),
                     ],
                   ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => openDirections(place.lat!, place.lng!),
+                  icon: const Icon(Icons.directions_outlined, color: Colors.white),
+                  label: const Text('Get directions'),
                 ),
               ),
               const SizedBox(height: 8),

@@ -1,6 +1,8 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/data/latest.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 import '../supabase_client.dart';
 
 final notificationServiceProvider = Provider((ref) => NotificationService());
@@ -17,7 +19,19 @@ class NotificationService {
   static const _channelId = 'dspot_notifications';
   static const _channelName = 'DSpot Notifications';
 
+  static bool _tzReady = false;
+
+  /// Loads the timezone database once. Target market is Ethiopia, so we pin
+  /// the local zone to Addis Ababa for correct scheduled-reminder times.
+  static void _ensureTimezone() {
+    if (_tzReady) return;
+    tz.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('Africa/Addis_Ababa'));
+    _tzReady = true;
+  }
+
   Future<void> initialize() async {
+    _ensureTimezone();
     // Request permission
     await _messaging.requestPermission(
       alert: true, badge: true, sound: true);
@@ -62,6 +76,42 @@ class NotificationService {
         icon: '@mipmap/ic_launcher',
       )),
     );
+  }
+
+  /// Stable per-event notification id derived from the event UUID, so the same
+  /// event always maps to the same scheduled reminder (and can be cancelled).
+  int _reminderId(String eventId) => eventId.hashCode & 0x7fffffff;
+
+  /// Schedules an on-device reminder ~3 hours before [startsAt]. No-op if the
+  /// event is less than 3 hours away (nothing useful to remind about).
+  Future<void> scheduleEventReminder({
+    required String eventId,
+    required String title,
+    required DateTime startsAt,
+  }) async {
+    _ensureTimezone();
+    final remindAt = startsAt.subtract(const Duration(hours: 3));
+    if (remindAt.isBefore(DateTime.now())) return;
+
+    await _localNotifications.zonedSchedule(
+      _reminderId(eventId),
+      'Starting soon: $title',
+      'Your event starts in about 3 hours. See you there! 🎉',
+      tz.TZDateTime.from(remindAt, tz.local),
+      const NotificationDetails(android: AndroidNotificationDetails(
+        _channelId, _channelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: '@mipmap/ic_launcher',
+      )),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  Future<void> cancelEventReminder(String eventId) async {
+    await _localNotifications.cancel(_reminderId(eventId));
   }
 
   Future<void> _saveToken() async {

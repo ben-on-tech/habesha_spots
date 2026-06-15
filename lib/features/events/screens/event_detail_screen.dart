@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,8 +9,10 @@ import '../../../core/models/event.dart';
 import '../../../core/repositories/event_repository.dart';
 import '../../../core/repositories/claim_repository.dart';
 import '../../../core/supabase_client.dart';
+import '../../../core/utils/maps_launcher.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/category_marker.dart';
+import '../../../core/widgets/going_button.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/widgets/report_button.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -49,12 +52,16 @@ class _EventDetailView extends StatelessWidget {
               icon: const Icon(Icons.share_outlined, color: Colors.white),
               onPressed: () {
                 final fmt = DateFormat('EEE, MMM d • h:mm a');
+                final venueLine = event.venueName != null
+                  ? '📍 ${event.venueName}${event.address != null ? ', ${event.address}' : ''}\n'
+                  : (event.address != null ? '📍 ${event.address}\n' : '');
                 Share.share(
-                  '🎉 ${event.title} — Habesha Spots\n\n'
+                  '🎉 ${event.title}\n\n'
                   '📅 ${fmt.format(event.startsAt)}\n'
-                  '${event.venueName != null ? '📍 ${event.venueName}\n' : ''}'
-                  '${event.isFree ? '✅ Free Entry' : '💰 ${event.priceLabel ?? 'Paid'}'}\n\n'
-                  '${event.registrationUrl ?? ''}',
+                  '$venueLine'
+                  '${event.isFree ? '✅ Free Entry' : '💰 ${event.priceLabel ?? 'Paid'}'}\n'
+                  '${event.registrationUrl != null ? '\n🎟️ ${event.registrationUrl}\n' : ''}'
+                  '\nFound on DSpot — discover where you at.',
                 );
               },
             ),
@@ -87,6 +94,9 @@ class _EventDetailView extends StatelessWidget {
                 _ClaimButton(eventId: event.id),
             const SizedBox(height: 12),
             Text(event.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+
+            GoingButton(eventId: event.id, eventTitle: event.title, startsAt: event.startsAt),
             const SizedBox(height: 20),
 
             _DetailRow(Icons.calendar_today_outlined, dateFmt.format(event.startsAt)),
@@ -133,6 +143,41 @@ class _EventDetailView extends StatelessWidget {
           ]),
         ],
       ),
+    ),
+  ),
+  const SizedBox(height: 12),
+  SizedBox(
+    width: double.infinity,
+    child: ElevatedButton.icon(
+      onPressed: () => openDirections(event.lat!, event.lng!),
+      icon: const Icon(Icons.directions_outlined, color: Colors.white),
+      label: const Text('Get directions'),
+    ),
+  ),
+  const SizedBox(height: 8),
+  // Coordinates row — tap to copy
+  GestureDetector(
+    onTap: () {
+      final coords = '${event.lat!.toStringAsFixed(6)}, ${event.lng!.toStringAsFixed(6)}';
+      Clipboard.setData(ClipboardData(text: coords));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('📋 Coordinates copied! Paste in Google Maps'),
+        backgroundColor: AppTheme.primary));
+    },
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade300)),
+      child: Row(children: [
+        const Icon(Icons.my_location, size: 16, color: Colors.grey),
+        const SizedBox(width: 8),
+        Expanded(child: Text(
+          '${event.lat!.toStringAsFixed(6)}, ${event.lng!.toStringAsFixed(6)}',
+          style: const TextStyle(color: Colors.grey, fontSize: 13))),
+        const Icon(Icons.copy_outlined, size: 16, color: Colors.grey),
+      ]),
     ),
   ),
 ],

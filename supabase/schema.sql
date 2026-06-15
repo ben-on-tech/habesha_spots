@@ -136,6 +136,21 @@ create policy "Users update own notifications" on notifications for update using
 create policy "Users delete own notifications" on notifications for delete using (auth.uid()=user_id);
 create index notifications_user_id_idx on notifications(user_id, created_at desc);
 
+-- Event RSVPs ("Going"). Reminders are scheduled on-device, so no enum/edge work here.
+create table if not exists event_rsvps (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  event_id uuid not null references events(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique(user_id, event_id)
+);
+alter table event_rsvps enable row level security;
+-- Counts are public (anyone can see how many are going); writes are own-row only.
+create policy "RSVPs public read" on event_rsvps for select using (true);
+create policy "Users rsvp themselves" on event_rsvps for insert with check (auth.uid()=user_id);
+create policy "Users un-rsvp themselves" on event_rsvps for delete using (auth.uid()=user_id);
+create index event_rsvps_event_id_idx on event_rsvps(event_id);
+
 -- Storage buckets (also create via Supabase Dashboard > Storage if these fail)
 insert into storage.buckets(id,name,public) values('place-photos','place-photos',true),('event-covers','event-covers',true),('avatars','avatars',true) on conflict do nothing;
 create policy "Public read place-photos" on storage.objects for select using (bucket_id='place-photos');
