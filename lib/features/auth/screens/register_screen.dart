@@ -49,8 +49,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final googleUser = await googleSignIn.signIn();
     if (googleUser == null) { setState(() => _loading = false); return; }
     final googleAuth = await googleUser.authentication;
-    debugPrint('ACCESS TOKEN: ${googleAuth.accessToken}');
-    debugPrint('ID TOKEN: ${googleAuth.idToken}');
     final accessToken = googleAuth.accessToken;
     final idToken = googleAuth.idToken;
     if (idToken == null) throw 'idToken is null';

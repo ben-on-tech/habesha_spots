@@ -68,8 +68,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final googleUser = await googleSignIn.signIn();
     if (googleUser == null) { setState(() => _loading = false); return; }
     final googleAuth = await googleUser.authentication;
-    debugPrint('ACCESS TOKEN: ${googleAuth.accessToken}');
-    debugPrint('ID TOKEN: ${googleAuth.idToken}');
     final accessToken = googleAuth.accessToken;
     final idToken = googleAuth.idToken;
     if (idToken == null) throw 'idToken is null';
@@ -129,10 +127,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset('assets/icon/icon.png', width: 56, height: 56, fit: BoxFit.cover))),
             const SizedBox(height: 24),
-            Text('Welcome back', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Center(
+              child: Text('Welcome back',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800))),
             const SizedBox(height: 8),
-            Text('Sign in to discover spots & events',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey)),
+            Center(
+              child: Text('Sign in to discover spots & events',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey))),
             const SizedBox(height: 40),
 
             // Email field

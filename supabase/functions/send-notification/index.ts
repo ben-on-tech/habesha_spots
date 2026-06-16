@@ -47,10 +47,28 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
 
 serve(async (req) => {
   try {
-    const { tokens, title, body, type, userIds, placeId, eventId } = await req.json()
-    
-    // Save to notifications table
     const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // --- Authorization: only admins may send notifications ---
+    // Every legitimate caller (claim/listing approval, announcements) is an admin
+    // action. Verify the caller's JWT and role before doing anything, so this
+    // function can't be used to spam/spoof notifications.
+    const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '').trim()
+    const { data: userData, error: userErr } = await supabase.auth.getUser(jwt)
+    if (userErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: 'unauthorized' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } })
+    }
+    const { data: caller } = await supabase
+      .from('profiles').select('role').eq('id', userData.user.id).single()
+    if (!caller || caller.role !== 'admin') {
+      return new Response(JSON.stringify({ error: 'forbidden: admin only' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } })
+    }
+
+    const { tokens, title, body, type, userIds, placeId, eventId } = await req.json()
+
+    // Save to notifications table
     if (userIds && userIds.length > 0) {
       const notifs = userIds.map((uid: string) => ({
         user_id: uid,

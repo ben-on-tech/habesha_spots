@@ -46,6 +46,18 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
   if (!isAuth && !isAuthRoute && !isOnboarding) return '/auth/login';
   if (isAuth && isAuthRoute && state.matchedLocation != '/auth/role') return '/';
 
+  // Admin routes require the admin role. Data is already RLS-protected server-side;
+  // this stops non-admins from even opening the admin screens (defense-in-depth).
+  if (isAuth && state.matchedLocation.startsWith('/admin')) {
+    try {
+      final me = await Supabase.instance.client
+          .from('profiles').select('role').eq('id', session.user.id).single();
+      if (me['role'] != 'admin') return '/';
+    } catch (_) {
+      return '/';
+    }
+  }
+
   // Initialize notifications when user is authenticated
   if (isAuth) {
     NotificationService().initialize();
