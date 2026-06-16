@@ -19,11 +19,21 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
   ];
 
   Future<void> _save() async {
+  // No session means the email isn't confirmed yet (or it expired). Don't
+  // dereference a null user — send them back to sign in to verify first.
+  final user = supabase.auth.currentUser;
+  if (user == null) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Please confirm your email, then sign in to continue.'),
+      backgroundColor: Colors.orange));
+    context.go('/auth/login');
+    return;
+  }
   setState(() => _loading = true);
   try {
     // Wait for the trigger to create the profile row
     await Future.delayed(const Duration(milliseconds: 800));
-    final uid = supabase.auth.currentUser!.id;
+    final uid = user.id;
     await supabase.from('profiles')
         .upsert({'id': uid, 'role': _selected}, onConflict: 'id');
     if (mounted) context.go('/');

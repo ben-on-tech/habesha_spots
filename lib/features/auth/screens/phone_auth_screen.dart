@@ -67,7 +67,7 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Phone Sign In')),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const SizedBox(height: 24),

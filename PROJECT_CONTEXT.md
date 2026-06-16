@@ -1,8 +1,12 @@
 # PROJECT_CONTEXT.md
 
-> Auto-generated architectural summary of this repository. Describes what the app is,
-> how it's structured, and how the pieces fit together. Inferred from source — where
-> something is assumed rather than confirmed, it's flagged.
+> Architectural summary of this repository. Describes what the app is, how it's structured, and
+> how the pieces fit together.
+>
+> **Updated 2026-06-16** after a live-DB audit + security-hardening + feature pass. The previous
+> "schema is partial" caveats are resolved — `supabase/schema.sql` now mirrors the live database.
+> For the fullest, most current handoff (business constraints, security model, roadmap, AI
+> gotchas), see **`AI_CONTEXT.md`**, which is the primary source of truth.
 
 ---
 
@@ -18,11 +22,17 @@ Core user-facing capabilities:
 - Browse / search a directory of **places** by category, with ratings & reviews.
 - Browse **events** by category and date.
 - **Nearby** discovery using device geolocation (map-based).
+- **RSVP ("Going")** to events, with an on-device reminder ~3h before start.
+- **Get directions** (Google Maps handoff) and **Share** (formatted text) on detail screens.
 - User **profiles** with roles (regular user, business owner, organizer, admin).
 - Business owners / organizers can **create & manage listings**; admins **moderate** them.
 - **Claim** flow for businesses to claim an existing listing.
 - **Bookmarks/saved**, **reviews** (1–5 stars + body + photo), and **reporting**.
 - **Push notifications** (FCM) + in-app notification center.
+
+> **Business constraints:** no in-app payments/ticketing yet (deferred until ~500 users); not
+> targeting app stores yet (distribution via Telegram channel + landing page). Android is the
+> primary target.
 
 Backend is **Supabase** (Postgres + Auth + Storage + Edge Functions) with **Firebase Cloud
 Messaging** for push delivery.
@@ -107,10 +117,17 @@ Supabase (Postgres + RLS + Storage + Edge Function)
   - `event_repository`, `profile_repository`, `bookmark_repository`,
     `claim_repository`, `report_repository`, `notification_repository`
     (list/unread-count/mark-read/mark-all/clear-all/delete).
+  - `rsvp_repository` — `isGoing`/`goingCount`/`rsvp`/`removeRsvp` for `event_rsvps`, plus a
+    `goingCountProvider` family. Backs the **GoingButton** RSVP toggle.
 - **`utils/`**
   - `notification_service.dart` — `NotificationService`: requests FCM permission, sets up the
     `dspot_notifications` Android channel, handles foreground messages, and **persists the FCM
-    token to `profiles.fcm_token`** (+ refresh listener).
+    token to `profiles.fcm_token`** (+ refresh listener). Also **schedules on-device RSVP
+    reminders** (`scheduleEventReminder`/`cancelEventReminder`) via `flutter_local_notifications`
+    + `timezone` (pinned to `Africa/Addis_Ababa`, inexact schedule mode), fired ~3h before an
+    event starts.
+  - `maps_launcher.dart` — `openDirections(lat, lng)`: opens turn-by-turn directions in Google
+    Maps via the universal `?api=1&destination=` URL (no Maps SDK/key).
   - `constants.dart` — `AppConstants`: the canonical **place** & **event** category lists
     (value/label/emoji) used for filters/pickers.
   - `refresh_utils.dart` — shared pull-to-refresh / invalidation helpers.
@@ -118,7 +135,8 @@ Supabase (Postgres + RLS + Storage + Edge Function)
     to `lat/lng` via **OSM Nominatim** (no API key; matches the OSM tile stack). Used by the
     "Locate on map from address" button on both create screens. Best-effort (Ethiopian
     addresses are unreliable) → always opens `map_picker_screen` for the user to confirm/adjust.
-- **`widgets/`** — reusable UI: `bookmark_button`, `report_button`, `map_picker_screen`
+- **`widgets/`** — reusable UI: `bookmark_button`, `going_button` (optimistic RSVP toggle that
+  also schedules/cancels the reminder), `report_button`, `map_picker_screen`
   (location picker used when creating places/events; pre-drops the pin when given an
   initial lat/lng, e.g. a geocoded guess), `category_marker` (map pin whose glyph reflects
   the place/event category — green for places, orange for events; the category→icon map is
@@ -127,7 +145,7 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 ### `lib/features/` — vertical slices
 | Feature | Screens | Purpose |
 |---|---|---|
-| `auth/` | login, register, role_select, phone_auth, onboarding | Auth flows (email + Google + phone), first-run onboarding, role choice |
+| `auth/` | login, register, role_select, phone_auth, onboarding, verify_email | Auth flows (email + Google + phone), first-run onboarding, role choice, 6-digit email confirmation |
 | `places/` | home, nearby, place_detail, create_place, edit_place, my_listings | The places directory + listing management |
 | `events/` | events, event_detail, create_event, my_events | The events directory + organizer management |
 | `profile/` | profile, edit_profile, my_reviews, saved | User profile, saved/bookmarked, own reviews |
@@ -139,11 +157,15 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 - **`schema.sql`** — DB bootstrap (paste-into-SQL-editor style). Defines enums, tables, RLS,
   triggers, storage buckets (see §5). ⚠️ Appears **partial** — see §5 note.
 - **`config.toml`** — Supabase CLI local config.
-- **`functions/send-notification/index.ts`** — Deno **Edge Function**. Accepts
-  `{ tokens, title, body, type, userIds, placeId, eventId }`, **inserts rows into
-  `notifications`** for the given users, then **sends FCM v1 push** to each token. Mints a
-  Google OAuth access token by signing a JWT with the Firebase service account
-  (`FIREBASE_SERVICE_ACCOUNT`) — fully self-contained, no Firebase Admin SDK.
+- **`functions/send-notification/index.ts`** — Deno **Edge Function**. **Admin-gated:** it first
+  verifies the caller's JWT and requires `role='admin'` (returns 401/403 otherwise), because every
+  legitimate caller is an admin action. Then accepts
+  `{ tokens, title, body, type, userIds, placeId, eventId }`, **inserts rows into `notifications`**
+  for the given users (using the service-role key, which bypasses RLS), and **sends FCM v1 push** to
+  each token. Mints a Google OAuth access token by signing a JWT with the Firebase service account
+  (`FIREBASE_SERVICE_ACCOUNT`) — fully self-contained, no Firebase Admin SDK. `config.toml` sets
+  `verify_jwt = true`. ⚠️ **Must be redeployed** (`supabase functions deploy send-notification`)
+  for any change to take effect.
 - **`.temp/`** — CLI-generated linked-project state; ignore.
 
 ### Platform shells (mostly generated)
@@ -158,50 +180,74 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 
 ---
 
-## 5. Data model (from `supabase/schema.sql`)
+## 5. Data model (`supabase/schema.sql` — mirrors the live DB as of 2026-06-16)
 
 **Enums**
 - `user_role`: `user | business_owner | organizer | admin`
 - `listing_status`: `pending | approved | rejected`
+- `claim_status`: `pending | approved | rejected`
+- `report_status`: `pending | reviewed | dismissed`
+- `report_type`: `place | event | review`
 - `place_category`: food, cafe, lounge, club, bar, apparel, salon, spa, gym, hotel,
   supermarket, pharmacy, hospital, bank, services, other
 - `event_category`: music, art, food, sports, business, education, community, nightlife, other
+- `notification_type`: place_approved, place_rejected, event_approved, event_rejected,
+  claim_approved, claim_rejected, new_place, new_event, **report_action**, announcement
+  - ⚠️ Postgres enum: add a new kind with `alter type notification_type add value if not exists
+    '<new>';` **on its own, before** any insert using it, or the edge insert fails (500 + no push).
 
-**Tables**
-- `profiles` — 1:1 with `auth.users` (FK to `auth.users.id`). Holds `display_name`,
-  `avatar_url`, `role`, `phone`, `bio`. Auto-created on signup via the `handle_new_user`
-  trigger (pulls name/avatar from OAuth metadata).
-- `places` — owner-scoped listing with category, geo (`lat`/`lng`), contact, `cover_image_url`,
-  moderation `status`, and **denormalized `avg_rating` / `review_count`** maintained by trigger.
-- `place_photos` — gallery photos per place. Added at **creation time** (multi-select, up to
-  10, best-effort) in `create_place_screen`, or one-at-a-time later via the detail screen's
-  `_PhotoGallery` (owner/claimant only). Cover photo is separate (`places.cover_image_url`).
-- `reviews` — one per (place, user) (`unique(place_id,user_id)`), 1–5 rating + body. A trigger
-  (`update_place_rating`) recomputes the place's `avg_rating`/`review_count` on any change.
-- `events` — organizer-scoped, category, venue/geo, `starts_at`/`ends_at`, free/price,
-  registration URL, moderation `status`.
+**Tables** (RLS enabled on every one)
+- `profiles` — 1:1 with `auth.users` (FK, on delete cascade). `display_name`, `avatar_url`,
+  `role`, `phone`, `bio`, **`fcm_token`**. Auto-created on signup via `handle_new_user` (name/avatar
+  from OAuth metadata).
+- `places` — owner-scoped; category, geo (`lat`/`lng`), contact, `cover_image_url`, moderation
+  `status`, **denormalized `avg_rating`/`review_count`** (trigger-maintained), **`claimed_by`**
+  (FK→profiles, on delete set null).
+- `place_photos` — gallery photos per place (`place_id`, `uploaded_by`, `url`). Added at creation
+  (multi-select, best-effort) or one-at-a-time via the detail screen's `_PhotoGallery`
+  (owner/claimant only). Cover photo is separate (`places.cover_image_url`).
+- `reviews` — one per (place, user) (`unique(place_id,user_id)`), 1–5 rating (check) + body +
+  **`photo_url`**. Trigger `update_place_rating` recomputes aggregates on change.
+- `events` — organizer-scoped; category, venue/geo, `starts_at`/`ends_at`, free/price,
+  registration URL, moderation `status`, **`claimed_by`**.
+- `notifications` — `user_id`, title/body, `type` (enum), `place_id`/`event_id` (FK on delete set
+  null), `is_read`. **No insert policy** — only the service-role edge function writes rows.
+- `claims` — `place_id`/`event_id`, `claimant_id`, `status` (claim_status), `message`. Unique
+  `(place_id, claimant_id)` and `(event_id, claimant_id)` (NULLS NOT DISTINCT).
+- `reports` — `reporter_id`, `type` (report_type), `place_id`/`event_id`/`review_id`, `reason`,
+  `status` (report_status).
+- `bookmarks` — `user_id`, `place_id`/`event_id`; unique `(user_id, place_id)` and
+  `(user_id, event_id)`.
+- `event_rsvps` — `user_id`, `event_id`, unique `(user_id, event_id)`. **Public read** (for counts).
 
 **Triggers**
 - `on_auth_user_created` → `handle_new_user()` (auto-profile).
 - `on_review_change` → `update_place_rating()` (keeps rating aggregates fresh).
+- `guard_profile_role` → `prevent_role_change()` — **security**: silently reverts any `role` change
+  by a non-admin (the SQL Editor / service role bypasses it — that's how admins are minted).
 
-**RLS (the security model)** — enabled on every table:
-- Profiles are publicly readable; users may only insert/update their own.
-- Places/events: publicly readable **only when `status='approved'`** (owners see their own
-  regardless); owners insert/update their own; **admins can update any** (moderation).
-- Reviews: public read; users write/update/delete only their own.
+**RPCs** (Haversine radius search, km): `get_nearby_places(lat,lng,radius_km)` and
+`get_nearby_events(lat,lng,radius_km)` — filter `status='approved'` + non-null geo (events also
+require `starts_at >= now()`).
 
-**Storage buckets** (public read, authenticated write): `place-photos`, `event-covers`,
-`avatars`.
+**RLS (server-side, the real security boundary)** — enabled on every table:
+- Profiles: world-readable; users insert/update only their own; **`role` cannot be self-changed**
+  (trigger). Admins created **only via SQL Editor**.
+- Places/events: public read **only when `status='approved'`** (owners see own regardless); owners
+  insert/update own; **admins** update/delete any + set `claimed_by`.
+- Reviews: public read; author writes/updates/deletes own; admins can delete.
+- Bookmarks / RSVPs / notifications: own-row only (RSVPs are public-read for counts).
+- Claims/reports: user submits own; **only admins** read all + update status.
+- Notifications insert: none from clients (service-role edge fn only).
 
-> ⚠️ **Schema is partial.** Several things referenced in the Dart/Edge code are **not** in
-> `schema.sql` and must exist via additional (uncommitted/separate) migrations:
-> - `places.claimed_by` column + `claimed_by_profile` join (claim feature)
-> - `profiles.fcm_token` column (push tokens)
-> - `claims` / `reports` / `bookmarks` tables (implied by their repositories)
-> - the **`get_nearby_places`** Postgres RPC (radius search used by Nearby)
->
-> Keep this in mind: `schema.sql` is **not** the full source of truth for the DB.
+**Storage buckets** (public read, authenticated write, **owner-only delete**): `place-photos`,
+`event-covers`, `avatars`.
+
+> ✅ `schema.sql` is now the **full, accurate** schema (rewritten from a live-DB audit). The earlier
+> "partial schema" caveat is resolved — `claims`/`reports`/`bookmarks`/`event_rsvps` tables, the
+> `claimed_by`/`fcm_token`/`photo_url` columns, the nearby RPCs, and all RLS are included. There is
+> **no migration tool**: schema changes are applied by pasting SQL in the dashboard, and `schema.sql`
+> must be kept in lockstep.
 
 ---
 
@@ -213,11 +259,23 @@ Guard logic lives in `router.dart`'s `redirect`:
    (except auth/onboarding routes).
 3. Authenticated users hitting an auth route are bounced to `/` (except `/auth/role`, the
    post-signup role picker).
-4. On any authenticated navigation, **`NotificationService().initialize()`** is (re)invoked to
+4. **Admin gate** — `/admin/*` routes verify `role='admin'` (a DB read); non-admins are bounced to
+   `/`. Defense-in-depth on top of RLS.
+5. On any authenticated navigation, **`NotificationService().initialize()`** is (re)invoked to
    ensure FCM is set up and the token is saved.
 
 Auth methods supported: email/password (register/login), **Google Sign-In**, and **phone**
 (`phone_auth_screen`).
+
+**Email confirmation is ON.** `signUp` returns **no session** until the email is confirmed. The app
+uses a **numeric code** (not a magic link; length configured in Supabase, default 6, the verify
+field accepts up to 8): register → `/auth/verify?email=…` → enter code →
+`verifyOTP(type: OtpType.signup)` creates the session → `/auth/role`. Logging in with an
+unconfirmed account catches `email_not_confirmed` and routes to `/auth/verify`. Google sign-in is
+pre-verified and skips this. The verify (and phone) screens are `SingleChildScrollView` so the
+keyboard never overflows them. ⚠️ Because of this, **any screen reached post-signup must tolerate
+`currentUser == null`** — don't write `supabase.auth.currentUser!` on auth-adjacent screens.
+⚠️ The built-in email mailer is rate-limited (a few/hour) — configure custom SMTP for real use.
 
 **Route table** (notable):
 - Tabs (in `ShellRoute`): `/` Home, `/events`, `/search`, `/profile`
@@ -225,8 +283,8 @@ Auth methods supported: email/password (register/login), **Google Sign-In**, and
 - Events: `/event/create`, `/event/:id`, `/my-events`
 - Profile: `/profile/edit`, `/my-reviews`, `/saved`
 - Notifications: `/notifications`
-- Admin: `/admin/claims`, `/admin/announcement` (broadcast to all users)
-- Auth: `/auth/login`, `/auth/register`, `/auth/role`, `/auth/phone`, `/onboarding`
+- Admin: `/admin/claims`, `/admin/announcement` (broadcast to all users) — guarded, admin-only
+- Auth: `/auth/login`, `/auth/register`, `/auth/role`, `/auth/phone`, `/auth/verify`, `/onboarding`
 
 ---
 
@@ -263,11 +321,14 @@ color) plus a push. No schema change; reuses the existing pipeline end-to-end.
   ```
 - **Firebase**: `android/app/google-services.json` must be present (it is, in-repo).
 - **Edge function secrets** (set in Supabase): `FIREBASE_SERVICE_ACCOUNT` (JSON),
-  `SB_URL`, `SB_SERVICE_ROLE_KEY`.
-- **DB setup**: run `supabase/schema.sql` — but note it's still partial (§5); the
-  `claims`, `reports`, `bookmarks` tables, the `claimed_by`/`fcm_token` columns, and the
-  `get_nearby_places` RPC must be applied separately. (The `notifications` table +
-  `notification_type` enum are now in `schema.sql`.)
+  `SB_URL`, `SB_SERVICE_ROLE_KEY`. Deploy with `supabase functions deploy send-notification`
+  (changes are not live until redeployed).
+- **DB setup**: run `supabase/schema.sql` — it is now the **complete** schema (all tables, columns,
+  RLS, triggers, RPCs, storage policies). No migration tool; apply SQL via the dashboard and keep
+  `schema.sql` in sync.
+- **Email confirmation (Supabase Dashboard)**: enable Auth → Email → "Confirm email", and edit the
+  "Confirm signup" template to include the 6-digit code `{{ .Token }}` (the app verifies a code, not
+  a link). Configure custom SMTP before real traffic (built-in mailer is rate-limited).
 - Branding/icons regenerate via `flutter_launcher_icons` / `flutter_native_splash`
   (Android-only as configured).
 
@@ -288,6 +349,21 @@ color) plus a push. No schema change; reuses the existing pipeline end-to-end.
   treat those leftovers as a live second brand.
 - **iOS is under-configured** relative to Android (icons/splash skipped) — treat Android as the
   primary target.
+- **RLS is the real security boundary**; client route/UI guards are defense-in-depth. Never loosen
+  the audited policies. In particular: **don't add a public insert policy to `notifications`**, and
+  **never make `role` user-writable** (the `guard_profile_role` trigger protects it).
+- **Admins are created only via the SQL Editor** (`update profiles set role='admin' …`), which
+  bypasses the role-guard trigger. There is no in-app promotion path.
+- **The `send-notification` edge function is admin-gated and must be redeployed** to take effect;
+  don't call it from non-admin user flows.
+- **Email confirmation is ON** → `signUp` returns no session → auth-adjacent screens must tolerate
+  `currentUser == null` (don't use `currentUser!`). This caused a role-select crash that's now
+  guarded.
+- **Column-level `REVOKE` breaks `.select()`** (which expands to `SELECT *`). A past attempt to hide
+  `fcm_token` via grants spun the profile screen forever — hide sensitive data with a separate
+  table, not column grants.
+- **`AI_CONTEXT.md` is the primary, most-current handoff doc** — consult it (and the live DB) over
+  this file or `README.md` if anything conflicts.
 
 ---
 

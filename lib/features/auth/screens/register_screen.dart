@@ -23,12 +23,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     setState(() => _loading = true);
     try {
-      await supabase.auth.signUp(
+      final res = await supabase.auth.signUp(
         email: _email.text.trim(),
         password: _pass.text,
         data: {'full_name': _name.text.trim()},
       );
-      if (mounted) context.pushReplacement('/auth/role');
+      if (!mounted) return;
+      // With email confirmation enabled, signUp returns no session — send the
+      // user to verify their email first. Otherwise they're already signed in.
+      if (res.session == null) {
+        context.push('/auth/verify?email=${Uri.encodeComponent(_email.text.trim())}');
+      } else {
+        context.pushReplacement('/auth/role');
+      }
     } on AuthException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

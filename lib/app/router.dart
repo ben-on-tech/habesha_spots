@@ -22,6 +22,7 @@ import '../features/places/screens/edit_place_screen.dart';
 import '../features/profile/screens/my_reviews_screen.dart';
 import '../features/profile/screens/saved_screen.dart';
 import '../features/auth/screens/phone_auth_screen.dart';
+import '../features/auth/screens/verify_email_screen.dart';
 import '../features/auth/screens/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/utils/notification_service.dart';
@@ -70,6 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
     GoRoute(path: '/auth/register', builder: (_, __) => const RegisterScreen()),
     GoRoute(path: '/auth/role',     builder: (_, __) => const RoleSelectScreen()),
     GoRoute(path: '/auth/phone', builder: (_, __) => const PhoneAuthScreen()),
+    GoRoute(path: '/auth/verify', builder: (_, s) => VerifyEmailScreen(email: s.uri.queryParameters['email'] ?? '')),
     GoRoute(path: '/admin/claims', builder: (_, __) => const ClaimsScreen()),
     GoRoute(path: '/admin/announcement', builder: (_, __) => const AnnouncementScreen()),
     GoRoute(path: '/my-listings', builder: (_, __) => const MyListingsScreen()),

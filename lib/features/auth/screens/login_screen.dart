@@ -49,6 +49,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
     } on AuthException catch (e) {
+      // Unconfirmed email: send them to the verify screen instead of erroring.
+      if (e.code == 'email_not_confirmed' ||
+          e.message.toLowerCase().contains('not confirmed')) {
+        if (mounted) {
+          context.push('/auth/verify?email=${Uri.encodeComponent(_email.text.trim())}');
+        }
+        return;
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message), backgroundColor: Colors.red));
