@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/widgets/latlng_fields.dart';
 import 'place_detail_screen.dart';
 
 class EditPlaceScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,10 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
   String _category = 'food';
   String? _coverImageUrl;
   XFile? _newImage;
+  double? _lat;
+  double? _lng;
+  final _latCtrl = TextEditingController();
+  final _lngCtrl = TextEditingController();
   bool _loading = false;
   bool _loadingData = true;
 
@@ -46,6 +51,10 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
       _web.text   = place.website ?? '';
       _category   = place.category;
       _coverImageUrl = place.coverImageUrl;
+      _lat = place.lat;
+      _lng = place.lng;
+      _latCtrl.text = place.lat?.toString() ?? '';
+      _lngCtrl.text = place.lng?.toString() ?? '';
       _loadingData = false;
     });
   }
@@ -73,6 +82,8 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
         'phone': _phone.text.isEmpty ? null : _phone.text.trim(),
         'website': _web.text.isEmpty ? null : _web.text.trim(),
         'cover_image_url': imageUrl,
+        'lat': _lat,
+        'lng': _lng,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', widget.placeId);
 
@@ -145,6 +156,14 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
             validator: (v) => v!.isEmpty ? 'Required' : null),
           const SizedBox(height: 12),
           TextFormField(controller: _addr, decoration: const InputDecoration(labelText: 'Address', prefixIcon: Icon(Icons.location_on_outlined))),
+          const SizedBox(height: 12),
+          Text('Location coordinates (optional)',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+          const SizedBox(height: 8),
+          LatLngFields(
+            latController: _latCtrl, lngController: _lngCtrl,
+            onChanged: (lat, lng) { _lat = lat; _lng = lng; },
+          ),
           const SizedBox(height: 12),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'Phone Number', prefixIcon: Icon(Icons.phone_outlined))),

@@ -136,7 +136,9 @@ Supabase (Postgres + RLS + Storage + Edge Function)
     "Locate on map from address" button on both create screens. Best-effort (Ethiopian
     addresses are unreliable) → always opens `map_picker_screen` for the user to confirm/adjust.
 - **`widgets/`** — reusable UI: `bookmark_button`, `going_button` (optimistic RSVP toggle that
-  also schedules/cancels the reminder), `report_button`, `map_picker_screen`
+  also schedules/cancels the reminder), `latlng_fields` (manual latitude/longitude inputs used on
+  create-place/create-event/edit-place as a fallback to the map picker), `report_button`,
+  `map_picker_screen`
   (location picker used when creating places/events; pre-drops the pin when given an
   initial lat/lng, e.g. a geocoded guess), `category_marker` (map pin whose glyph reflects
   the place/event category — green for places, orange for events; the category→icon map is

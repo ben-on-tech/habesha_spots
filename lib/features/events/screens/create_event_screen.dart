@@ -8,6 +8,7 @@ import '../../../core/repositories/event_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
+import '../../../core/widgets/latlng_fields.dart';
 import '../../../core/utils/geocoding_service.dart';
 
 import 'package:latlong2/latlong.dart';

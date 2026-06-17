@@ -66,6 +66,8 @@ Core capabilities:
 - **Bookmarks/Saved**: places & events.
 - **RSVP ("Going")** on events + on-device reminder (~3h before, `flutter_local_notifications`).
 - **Get directions** button on both place & event detail (Google Maps handoff via `url_launcher`).
+- **Manual lat/lng entry** (`LatLngFields` widget) on create-place, create-event, and edit-place —
+  a fallback to the map picker / geocoding; stays in sync with the picker on the create screens.
 - **Share** on both detail screens (formatted text, no deep links).
 - **Coordinate row** (tap-to-copy lat/lng) on both place & event detail.
 - **Claims**: submit (user) + approve/reject (admin), with notifications.
@@ -194,6 +196,7 @@ lib/
     widgets/
       bookmark_button.dart        ← optimistic save toggle.
       going_button.dart           ← optimistic RSVP toggle + schedules reminder.  (NEW)
+      latlng_fields.dart          ← reusable manual latitude/longitude inputs (range-validated).  (NEW)
       report_button.dart          ← report dialog.
       map_picker_screen.dart      ← location picker for create/edit (pre-drops pin if given latlng).
       category_marker.dart        ← map pin glyph by category (green=place, orange=event).
