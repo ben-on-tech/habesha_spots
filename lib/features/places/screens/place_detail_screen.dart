@@ -105,17 +105,20 @@ class _PlaceDetailView extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-            // Name + status
+            // Name + status. The status badge only shows when NOT approved
+            // (e.g. an owner viewing their own pending listing) — an approved
+            // place is implied by simply being visible.
             Row(children: [
               Expanded(child: Text(place.name,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: place.status == 'approved' ? Colors.green.shade50 : Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(8)),
-                child: Text(place.status.toUpperCase(), style: TextStyle(
-                  color: place.status == 'approved' ? Colors.green : Colors.orange,
-                  fontSize: 11, fontWeight: FontWeight.w700))),
+              if (place.status != 'approved')
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(8)),
+                  child: Text(place.status.toUpperCase(), style: const TextStyle(
+                    color: Colors.orange,
+                    fontSize: 11, fontWeight: FontWeight.w700))),
             ]),
             const SizedBox(height: 8),
 
