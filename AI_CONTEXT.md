@@ -57,7 +57,10 @@ Core capabilities:
   **Email confirmation via 6-digit code** (in-app verify screen) — see Auth section.
 - **Role selection** post-signup (Explorer / Business Owner / Organizer).
 - **Places**: list, featured (by rating), search, detail, create (with multi-photo upload + map
-  pin), edit, my-listings, nearby (radius RPC).
+  pin), edit, my-listings, nearby (radius RPC). Detail-screen photo gallery is split into
+  **Menu** (food-type categories only: food/cafe/lounge/club/bar) and **Highlights** (all places),
+  each with its own owner-only "Add" button — backed by `place_photos.category`
+  (`'menu' | 'highlight'`, default `'highlight'`).
 - **Events**: list, detail, create, my-events, nearby.
 - **Reviews**: 1–5 stars + body + optional photo; one per (place, user); average auto-maintained.
 - **Bookmarks/Saved**: places & events.
@@ -248,7 +251,9 @@ AI_CONTEXT.md                    ← this file (the current source of truth).
 - `places` — `owner_id`, name/description/category, `address/city/lat/lng`, `phone/website`,
   `cover_image_url`, `status`, denormalized `avg_rating`/`review_count`, `claimed_by`
   (FK→profiles, on delete set null).
-- `place_photos` — gallery photos (`place_id`, `uploaded_by`, `url`).
+- `place_photos` — gallery photos (`place_id`, `uploaded_by`, `url`, **`category`** =
+  `'menu' | 'highlight'`, default `'highlight'`). The detail screen renders Menu (food-type places
+  only) + Highlights sections from this.
 - `reviews` — `unique(place_id, user_id)`, `rating` 1–5 (check), `body`, `photo_url`.
 - `events` — `organizer_id`, title/desc/category, venue/address/city/lat/lng,
   `starts_at`/`ends_at`, `is_free`/`price_label`/`registration_url`, `status`, `claimed_by`.

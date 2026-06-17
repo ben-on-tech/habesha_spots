@@ -85,11 +85,12 @@ final data = await q.order('created_at', ascending: false).range(offset, offset 
   return List<Map<String, dynamic>>.from(data);
 }
 
-Future<void> addPlacePhoto(String placeId, String url) async {
+Future<void> addPlacePhoto(String placeId, String url, {String category = 'highlight'}) async {
   await supabase.from('place_photos').insert({
     'place_id': placeId,
     'uploaded_by': supabase.auth.currentUser!.id,
     'url': url,
+    'category': category,
   });
 }
 

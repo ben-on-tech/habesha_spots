@@ -552,6 +552,9 @@ class _PhotoGallery extends ConsumerWidget {
   final Place place;
   const _PhotoGallery({required this.place});
 
+  // Categories that get a dedicated "Menu" section (à la Google Maps).
+  static const _foodCategories = {'food', 'cafe', 'lounge', 'club', 'bar'};
+
   bool _canEdit() {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return false;
@@ -559,13 +562,13 @@ class _PhotoGallery extends ConsumerWidget {
     return place.ownerId == uid;
   }
 
-  Future<void> _uploadPhoto(BuildContext context, WidgetRef ref) async {
+  Future<void> _uploadPhoto(BuildContext context, WidgetRef ref, String category) async {
     final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (f == null) return;
     try {
       final bytes = await f.readAsBytes();
       final url = await ref.read(placeRepoProvider).uploadCoverBytes(place.id, bytes);
-      await ref.read(placeRepoProvider).addPlacePhoto(place.id, url);
+      await ref.read(placeRepoProvider).addPlacePhoto(place.id, url, category: category);
       ref.invalidate(placePhotosProvider(place.id));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -583,54 +586,103 @@ class _PhotoGallery extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final photosAsync = ref.watch(placePhotosProvider(place.id));
     final canEdit = _canEdit();
+    final isFood = _foodCategories.contains(place.category);
+
+    return photosAsync.when(
+      loading: () => const SizedBox(height: 100, child: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Text('Error loading photos: $e'),
+      data: (photos) {
+        final menu = photos.where((p) => (p['category'] ?? 'highlight') == 'menu').toList();
+        final highlights = photos.where((p) => (p['category'] ?? 'highlight') != 'menu').toList();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (isFood) ...[
+            _PhotoSection(
+              title: 'Menu', icon: Icons.restaurant_menu_outlined,
+              photos: menu, canEdit: canEdit, place: place,
+              emptyLabel: 'No menu photos yet',
+              onAdd: () => _uploadPhoto(context, ref, 'menu'),
+              onDelete: (id) async {
+                await ref.read(placeRepoProvider).deletePhoto(id);
+                ref.invalidate(placePhotosProvider(place.id));
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+          _PhotoSection(
+            title: 'Highlights', icon: Icons.photo_library_outlined,
+            photos: highlights, canEdit: canEdit, place: place,
+            emptyLabel: 'No photos yet',
+            onAdd: () => _uploadPhoto(context, ref, 'highlight'),
+            onDelete: (id) async {
+              await ref.read(placeRepoProvider).deletePhoto(id);
+              ref.invalidate(placePhotosProvider(place.id));
+            },
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+class _PhotoSection extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Map<String, dynamic>> photos;
+  final bool canEdit;
+  final Place place;
+  final String emptyLabel;
+  final VoidCallback onAdd;
+  final Future<void> Function(String photoId) onDelete;
+  const _PhotoSection({
+    required this.title, required this.icon, required this.photos,
+    required this.canEdit, required this.place, required this.emptyLabel,
+    required this.onAdd, required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('Photos',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Row(children: [
+          Icon(icon, size: 18, color: AppTheme.primary),
+          const SizedBox(width: 6),
+          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ]),
         if (canEdit) TextButton.icon(
-          onPressed: () => _uploadPhoto(context, ref),
+          onPressed: onAdd,
           icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-          label: const Text('Add Photo'),
+          label: const Text('Add'),
         ),
       ]),
       const SizedBox(height: 8),
-      photosAsync.when(
-        loading: () => const SizedBox(height: 100,
-          child: Center(child: CircularProgressIndicator())),
-        error: (e, _) => Text('Error loading photos: $e'),
-        data: (photos) => photos.isEmpty
-          ? Container(height: 100, alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
-              child: const Text('No photos yet', style: TextStyle(color: Colors.grey)))
-          : SizedBox(
-              height: 120,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: photos.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (ctx, i) => Stack(children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(photos[i]['url'], width: 120, height: 120,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(width: 120, height: 120,
-                        color: Colors.grey.shade200,
-                        child: const Icon(Icons.broken_image, color: Colors.grey)))),
-                  if (canEdit) Positioned(
-                    top: 4, right: 4,
-                    child: GestureDetector(
-                      onTap: () async {
-                        await ref.read(placeRepoProvider).deletePhoto(photos[i]['id']);
-                        ref.invalidate(placePhotosProvider(place.id));
-                      },
-                      child: Container(
-                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                        padding: const EdgeInsets.all(4),
-                        child: const Icon(Icons.close, color: Colors.white, size: 14)))),
-                ]),
-              )),
-      ),
+      photos.isEmpty
+        ? Container(height: 100, alignment: Alignment.center,
+            decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
+            child: Text(emptyLabel, style: const TextStyle(color: Colors.grey)))
+        : SizedBox(
+            height: 120,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photos.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) => Stack(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(photos[i]['url'], width: 120, height: 120,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(width: 120, height: 120,
+                      color: Colors.grey.shade200,
+                      child: const Icon(Icons.broken_image, color: Colors.grey)))),
+                if (canEdit) Positioned(
+                  top: 4, right: 4,
+                  child: GestureDetector(
+                    onTap: () => onDelete(photos[i]['id']),
+                    child: Container(
+                      decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                      padding: const EdgeInsets.all(4),
+                      child: const Icon(Icons.close, color: Colors.white, size: 14)))),
+              ]),
+            )),
     ]);
   }
 }

@@ -203,9 +203,11 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 - `places` — owner-scoped; category, geo (`lat`/`lng`), contact, `cover_image_url`, moderation
   `status`, **denormalized `avg_rating`/`review_count`** (trigger-maintained), **`claimed_by`**
   (FK→profiles, on delete set null).
-- `place_photos` — gallery photos per place (`place_id`, `uploaded_by`, `url`). Added at creation
-  (multi-select, best-effort) or one-at-a-time via the detail screen's `_PhotoGallery`
-  (owner/claimant only). Cover photo is separate (`places.cover_image_url`).
+- `place_photos` — gallery photos per place (`place_id`, `uploaded_by`, `url`, **`category`** =
+  `'menu' | 'highlight'`, default `'highlight'`). Added at creation (multi-select, best-effort) or
+  one-at-a-time via the detail screen's `_PhotoGallery` (owner/claimant only), which splits photos
+  into a **Menu** section (food-type categories: food/cafe/lounge/club/bar) and a **Highlights**
+  section (all places). Cover photo is separate (`places.cover_image_url`).
 - `reviews` — one per (place, user) (`unique(place_id,user_id)`), 1–5 rating (check) + body +
   **`photo_url`**. Trigger `update_place_rating` recomputes aggregates on change.
 - `events` — organizer-scoped; category, venue/geo, `starts_at`/`ends_at`, free/price,

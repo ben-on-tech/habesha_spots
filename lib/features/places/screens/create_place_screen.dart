@@ -9,6 +9,7 @@ import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
+import '../../../core/widgets/latlng_fields.dart';
 import '../../../core/utils/geocoding_service.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../features/admin/claims_screen.dart';
@@ -33,12 +34,21 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   bool _loading = false;
   double? _lat;
   double? _lng;
+  final _latCtrl = TextEditingController();
+  final _lngCtrl = TextEditingController();
   bool _geocoding = false;
+
+  void _setLatLng(double? lat, double? lng) {
+    _lat = lat;
+    _lng = lng;
+    _latCtrl.text = lat?.toString() ?? '';
+    _lngCtrl.text = lng?.toString() ?? '';
+  }
 
   Future<void> _openMapPicker({double? lat, double? lng}) async {
     final result = await Navigator.push<LatLng>(context,
       MaterialPageRoute(builder: (_) => MapPickerScreen(initialLat: lat, initialLng: lng)));
-    if (result != null) setState(() { _lat = result.latitude; _lng = result.longitude; });
+    if (result != null) setState(() => _setLatLng(result.latitude, result.longitude));
   }
 
   Future<void> _locateFromAddress() async {
@@ -259,11 +269,20 @@ GestureDetector(
         _lat != null ? '📍 Location pinned' : 'Pin location on map (optional)',
         style: TextStyle(color: _lat != null ? AppTheme.primary : Colors.grey, fontWeight: _lat != null ? FontWeight.w600 : null))),
       if (_lat != null) GestureDetector(
-        onTap: () => setState(() { _lat = null; _lng = null; }),
+        onTap: () => setState(() => _setLatLng(null, null)),
         child: const Icon(Icons.close, color: Colors.grey, size: 18)),
     ]),
   ),
 ),
+          const SizedBox(height: 12),
+          Text('Or enter coordinates manually',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+          const SizedBox(height: 8),
+          LatLngFields(
+            latController: _latCtrl, lngController: _lngCtrl,
+            onChanged: (lat, lng) { _lat = lat; _lng = lng; },
+          ),
+          const SizedBox(height: 12),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'Phone Number', prefixIcon: Icon(Icons.phone_outlined))),
           const SizedBox(height: 12),

@@ -91,7 +91,9 @@ create table place_photos (
   id uuid primary key default uuid_generate_v4(),
   place_id uuid not null references places(id) on delete cascade,
   uploaded_by uuid not null references profiles(id) on delete cascade,
-  url text not null, created_at timestamptz not null default now()
+  url text not null, created_at timestamptz not null default now(),
+  -- 'menu' (food-type places only) or 'highlight' (general gallery, the default).
+  category text not null default 'highlight'
 );
 alter table place_photos enable row level security;
 create policy "Photos public"                 on place_photos for select using (true);
