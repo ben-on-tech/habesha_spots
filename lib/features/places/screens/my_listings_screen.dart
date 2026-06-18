@@ -71,7 +71,9 @@ class _ListingTile extends StatelessWidget {
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: place.coverImageUrl != null
-            ? Image.network(place.coverImageUrl!, width: 60, height: 60, fit: BoxFit.cover)
+            ? Image.network(place.coverImageUrl!, width: 60, height: 60, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: Colors.grey.shade200,
+                  child: const Icon(Icons.storefront, color: Colors.grey)))
             : Container(width: 60, height: 60, color: Colors.grey.shade200,
                 child: const Icon(Icons.storefront, color: Colors.grey)),
         ),

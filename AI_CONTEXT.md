@@ -68,6 +68,9 @@ Core capabilities:
 - **Get directions** button on both place & event detail (Google Maps handoff via `url_launcher`).
 - **Manual lat/lng entry** (`LatLngFields` widget) on create-place, create-event, and edit-place —
   a fallback to the map picker / geocoding; stays in sync with the picker on the create screens.
+- **Reverse geocoding** (`GeocodingService.reverseGeocode`, Nominatim): pinning a location
+  auto-fills empty City/Address, and a "Fill address from location" button fills them from the
+  current pin/coordinates on create-place, create-event, and edit-place. Best-effort (editable).
 - **Share** on both detail screens (formatted text, no deep links).
 - **Coordinate row** (tap-to-copy lat/lng) on both place & event detail.
 - **Claims**: submit (user) + approve/reject (admin), with notifications.
@@ -314,8 +317,9 @@ Riverpod provider.**
 - **Profiles**: world-readable; users insert/update only their own row; **role cannot be
   self-changed** (trigger). Admins are created **only via SQL Editor**.
 - **Places/Events**: public read only when `status='approved'` (owner/organizer sees own
-  regardless); owners/organizers write their own; **admins** can update/delete any + set
-  `claimed_by`.
+  regardless); **admins can read ALL** (incl. any user's pending — needed for the admin panel +
+  "Preview full listing"); owners/organizers write their own; **admins** can update/delete any +
+  set `claimed_by`.
 - **Reviews**: public read; author writes/updates/deletes own; admins can delete.
 - **Bookmarks / RSVPs / Notifications**: own-row only (RSVPs are public-read for counts).
 - **Claims/Reports**: a user submits their own; **only admins** read all + update status.
@@ -350,6 +354,11 @@ Riverpod provider.**
 - **Built-in email rate limit**: Supabase's default mailer sends only a few emails/hour, so repeated
   signup/resend tests hit "rate limit exceeded". Fix = configure custom SMTP (see manual steps).
 - After changing **routes**, do a full rebuild (`flutter run`), not hot reload.
+- **(FIXED, pre-launch audit 2026-06-18)** role-select showed the old "Habesha Spots" name → now
+  "DSpot"; create-place/create-event/edit-place leaked `TextEditingController`s (no `dispose`) →
+  disposed; my-listings/my-events/my-reviews `Image.network` lacked `errorBuilder` → added.
+- **Admin moderation needs the `Admins read all places/events` SELECT policies** (run the SQL): they
+  also make the embedded joins (`places(name)`, `events(title)`) resolve for admins on PENDING rows.
 - **Global error suppression** in `main.dart` silently swallows `RenderFlex`/overflow/image errors.
   If UI is mysteriously blank, suspect a swallowed overflow.
 - New-user detection is a **30-second `created_at` heuristic**, not a dedicated flag — fragile but

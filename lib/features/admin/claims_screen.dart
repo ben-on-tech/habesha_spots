@@ -258,6 +258,12 @@ class _PlaceTile extends ConsumerWidget {
             ])),
           ]),
           const SizedBox(height: 16),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: () => context.push('/place/${place['id']}'),
+            icon: const Icon(Icons.visibility_outlined, size: 16),
+            label: const Text('Preview full listing'),
+          )),
+          const SizedBox(height: 8),
           Row(children: [
             Expanded(child: OutlinedButton.icon(
               onPressed: () => _action(context, ref, 'rejected'),
@@ -343,6 +349,12 @@ class _EventTile extends ConsumerWidget {
             ])),
           ]),
           const SizedBox(height: 16),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: () => context.push('/event/${event['id']}'),
+            icon: const Icon(Icons.visibility_outlined, size: 16),
+            label: const Text('Preview full listing'),
+          )),
+          const SizedBox(height: 8),
           Row(children: [
             Expanded(child: OutlinedButton.icon(
               onPressed: () => _action(context, ref, 'rejected'),

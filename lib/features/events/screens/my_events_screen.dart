@@ -73,7 +73,9 @@ class _EventTile extends StatelessWidget {
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: event.coverImageUrl != null
-            ? Image.network(event.coverImageUrl!, width: 60, height: 60, fit: BoxFit.cover)
+            ? Image.network(event.coverImageUrl!, width: 60, height: 60, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(width: 60, height: 60, color: AppTheme.primary.withValues(alpha: 0.1),
+                  child: const Icon(Icons.event, color: AppTheme.primary)))
             : Container(width: 60, height: 60, color: AppTheme.primary.withValues(alpha: 0.1),
                 child: const Icon(Icons.event, color: AppTheme.primary)),
         ),

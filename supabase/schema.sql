@@ -78,6 +78,7 @@ create table places (
 );
 alter table places enable row level security;
 create policy "Approved places public"        on places for select using (status='approved' or auth.uid()=owner_id);
+create policy "Admins read all places"        on places for select using (exists(select 1 from profiles where id=auth.uid() and role='admin'));
 create policy "Auth create places"            on places for insert with check (auth.uid()=owner_id);
 create policy "Owners update own"             on places for update using (auth.uid()=owner_id);
 create policy "Admins update any place"       on places for update using (exists(select 1 from profiles where id=auth.uid() and role='admin'));
@@ -150,6 +151,7 @@ create table events (
 );
 alter table events enable row level security;
 create policy "Approved events public"          on events for select using (status='approved' or auth.uid()=organizer_id);
+create policy "Admins read all events"          on events for select using (exists(select 1 from profiles where id=auth.uid() and role='admin'));
 create policy "Auth create events"              on events for insert with check (auth.uid()=organizer_id);
 create policy "Organizers update own"           on events for update using (auth.uid()=organizer_id);
 create policy "Admins update any event"         on events for update using (exists(select 1 from profiles where id=auth.uid() and role='admin'));

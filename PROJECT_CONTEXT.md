@@ -131,10 +131,12 @@ Supabase (Postgres + RLS + Storage + Edge Function)
   - `constants.dart` — `AppConstants`: the canonical **place** & **event** category lists
     (value/label/emoji) used for filters/pickers.
   - `refresh_utils.dart` — shared pull-to-refresh / invalidation helpers.
-  - `geocoding_service.dart` — `GeocodingService`: forward-geocodes a typed `address`+`city`
-    to `lat/lng` via **OSM Nominatim** (no API key; matches the OSM tile stack). Used by the
-    "Locate on map from address" button on both create screens. Best-effort (Ethiopian
-    addresses are unreliable) → always opens `map_picker_screen` for the user to confirm/adjust.
+  - `geocoding_service.dart` — `GeocodingService`: **forward**-geocodes a typed `address`+`city`
+    to `lat/lng`, and **reverse**-geocodes `lat/lng` → `{city, address}` (`reverseGeocode`), both
+    via **OSM Nominatim** (no API key; matches the OSM tile stack). Forward backs the "Locate on
+    map from address" button; reverse backs auto-fill-on-pin + the "Fill address from location"
+    button on create-place/create-event/edit-place. Best-effort (Ethiopian addresses are
+    unreliable) → results are always user-editable / confirmed on `map_picker_screen`.
 - **`widgets/`** — reusable UI: `bookmark_button`, `going_button` (optimistic RSVP toggle that
   also schedules/cancels the reminder), `latlng_fields` (manual latitude/longitude inputs used on
   create-place/create-event/edit-place as a fallback to the map picker), `report_button`,
@@ -237,8 +239,9 @@ require `starts_at >= now()`).
 **RLS (server-side, the real security boundary)** — enabled on every table:
 - Profiles: world-readable; users insert/update only their own; **`role` cannot be self-changed**
   (trigger). Admins created **only via SQL Editor**.
-- Places/events: public read **only when `status='approved'`** (owners see own regardless); owners
-  insert/update own; **admins** update/delete any + set `claimed_by`.
+- Places/events: public read **only when `status='approved'`** (owners see own regardless);
+  **admins read all** (incl. any user's pending — required for the admin panel + "Preview full
+  listing"); owners insert/update own; **admins** update/delete any + set `claimed_by`.
 - Reviews: public read; author writes/updates/deletes own; admins can delete.
 - Bookmarks / RSVPs / notifications: own-row only (RSVPs are public-read for counts).
 - Claims/reports: user submits own; **only admins** read all + update status.

@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/utils/geocoding_service.dart';
 import '../../../core/widgets/latlng_fields.dart';
 import 'place_detail_screen.dart';
 
@@ -33,6 +34,34 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
   final _lngCtrl = TextEditingController();
   bool _loading = false;
   bool _loadingData = true;
+  bool _reverseLoading = false;
+
+  @override
+  void dispose() {
+    _name.dispose(); _desc.dispose(); _addr.dispose(); _city.dispose();
+    _phone.dispose(); _web.dispose(); _latCtrl.dispose(); _lngCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reverseFill() async {
+    if (_lat == null || _lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter coordinates first.')));
+      return;
+    }
+    setState(() => _reverseLoading = true);
+    ReverseGeocodeResult? r;
+    try {
+      r = await GeocodingService().reverseGeocode(_lat!, _lng!);
+    } finally {
+      if (mounted) setState(() => _reverseLoading = false);
+    }
+    if (!mounted || r == null) return;
+    setState(() {
+      if (r!.city.isNotEmpty) _city.text = r.city;
+      if (r.address.isNotEmpty) _addr.text = r.address;
+    });
+  }
 
   @override
   void initState() {
@@ -163,6 +192,14 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
           LatLngFields(
             latController: _latCtrl, lngController: _lngCtrl,
             onChanged: (lat, lng) { _lat = lat; _lng = lng; },
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _reverseLoading ? null : _reverseFill,
+            icon: _reverseLoading
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.my_location, size: 18),
+            label: Text(_reverseLoading ? 'Finding address…' : 'Fill address from location'),
           ),
           const SizedBox(height: 12),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone,

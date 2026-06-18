@@ -37,6 +37,7 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   final _latCtrl = TextEditingController();
   final _lngCtrl = TextEditingController();
   bool _geocoding = false;
+  bool _reverseLoading = false;
 
   void _setLatLng(double? lat, double? lng) {
     _lat = lat;
@@ -45,10 +46,44 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
     _lngCtrl.text = lng?.toString() ?? '';
   }
 
+  @override
+  void dispose() {
+    _name.dispose(); _desc.dispose(); _addr.dispose(); _city.dispose();
+    _phone.dispose(); _web.dispose(); _latCtrl.dispose(); _lngCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _openMapPicker({double? lat, double? lng}) async {
     final result = await Navigator.push<LatLng>(context,
       MaterialPageRoute(builder: (_) => MapPickerScreen(initialLat: lat, initialLng: lng)));
-    if (result != null) setState(() => _setLatLng(result.latitude, result.longitude));
+    if (result != null) {
+      setState(() => _setLatLng(result.latitude, result.longitude));
+      // Auto-fill address/city from the pin, but only fields the user left blank.
+      _reverseFill(overwrite: false);
+    }
+  }
+
+  /// Fills City/Address from the current coordinates via reverse geocoding.
+  /// [overwrite] = true replaces existing text (explicit button tap); false
+  /// only fills empty fields (auto after pinning).
+  Future<void> _reverseFill({required bool overwrite}) async {
+    if (_lat == null || _lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pin a location or enter coordinates first.')));
+      return;
+    }
+    setState(() => _reverseLoading = true);
+    ReverseGeocodeResult? r;
+    try {
+      r = await GeocodingService().reverseGeocode(_lat!, _lng!);
+    } finally {
+      if (mounted) setState(() => _reverseLoading = false);
+    }
+    if (!mounted || r == null) return;
+    setState(() {
+      if (r!.city.isNotEmpty && (overwrite || _city.text.trim().isEmpty)) _city.text = r.city;
+      if (r.address.isNotEmpty && (overwrite || _addr.text.trim().isEmpty)) _addr.text = r.address;
+    });
   }
 
   Future<void> _locateFromAddress() async {
@@ -281,6 +316,14 @@ GestureDetector(
           LatLngFields(
             latController: _latCtrl, lngController: _lngCtrl,
             onChanged: (lat, lng) { _lat = lat; _lng = lng; },
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _reverseLoading ? null : () => _reverseFill(overwrite: true),
+            icon: _reverseLoading
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.my_location, size: 18),
+            label: Text(_reverseLoading ? 'Finding address…' : 'Fill address from location'),
           ),
           const SizedBox(height: 12),
           TextFormField(controller: _phone, keyboardType: TextInputType.phone,

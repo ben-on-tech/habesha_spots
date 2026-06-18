@@ -61,7 +61,9 @@ class _ReviewTile extends StatelessWidget {
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: placeCover != null
-            ? Image.network(placeCover, width: 56, height: 56, fit: BoxFit.cover)
+            ? Image.network(placeCover, width: 56, height: 56, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: Colors.grey.shade200,
+                  child: const Icon(Icons.storefront, color: Colors.grey)))
             : Container(width: 56, height: 56, color: Colors.grey.shade200,
                 child: const Icon(Icons.storefront, color: Colors.grey)),
         ),
