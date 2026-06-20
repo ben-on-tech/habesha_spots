@@ -263,10 +263,17 @@ require `starts_at >= now()`).
 
 ## 6. Auth & navigation flow
 
+**Browse-first:** guests use the app without an account. Onboarding lands them on Home; they can
+browse places/events, search, view details, and use Nearby. Only **personal** routes require auth.
+Personal **actions** in browse screens (save, RSVP, review, claim, report, add place/event) call
+`ensureSignedIn(ctx, action:)` (`core/utils/auth_guard.dart`), which shows a sign-in sheet for
+guests. RLS lets the `anon` role read `status='approved'` rows, so guest browsing works server-side.
+
 Guard logic lives in `router.dart`'s `redirect`:
 1. **Onboarding gate** — if `shared_preferences['onboarding_done'] != true` → force `/onboarding`.
-2. **Auth gate** — unauthenticated users (no Supabase session) are sent to `/auth/login`
-   (except auth/onboarding routes).
+2. **Auth gate (personal routes only)** — guests hitting `/profile`, `/profile/edit`, `/saved`,
+   `/notifications`, `/my-*`, `/place/create`, `/event/create`, `/admin/*`, or any `*/edit` are
+   sent to `/auth/login`. All browse routes are open to guests.
 3. Authenticated users hitting an auth route are bounced to `/` (except `/auth/role`, the
    post-signup role picker).
 4. **Admin gate** — `/admin/*` routes verify `role='admin'` (a DB read); non-admins are bounced to

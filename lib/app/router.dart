@@ -45,7 +45,20 @@ final routerProvider = Provider<GoRouter>((ref) => GoRouter(
   final onboardingDone = prefs.getBool('onboarding_done') ?? false;
 
   if (!onboardingDone && !isOnboarding) return '/onboarding';
-  if (!isAuth && !isAuthRoute && !isOnboarding) return '/auth/login';
+
+  // Browse-first: guests can explore everything; only PERSONAL routes require
+  // auth. Personal actions inside browse screens (save, RSVP, review, etc.) are
+  // gated separately via ensureSignedIn().
+  final loc = state.matchedLocation;
+  const authRequiredExact = {
+    '/profile', '/profile/edit', '/saved', '/notifications',
+    '/my-listings', '/my-events', '/my-reviews',
+    '/place/create', '/event/create',
+  };
+  final authRequired = authRequiredExact.contains(loc) ||
+      loc.startsWith('/admin') || loc.endsWith('/edit');
+  if (!isAuth && authRequired) return '/auth/login';
+
   if (isAuth && isAuthRoute && state.matchedLocation != '/auth/role') return '/';
 
   // Admin routes require the admin role. Data is already RLS-protected server-side;

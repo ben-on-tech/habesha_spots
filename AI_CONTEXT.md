@@ -135,6 +135,13 @@ rewritten from a live audit on 2026-06-16; previously it was stale/partial). 10 
 "Important Business Logic → Data model" section.
 
 ### Authentication system
+- **Browse-first model:** guests can use the app without an account — onboarding lands them on
+  Home (`/`), and they can browse places/events, search, view details, see the map/nearby. The
+  router only gates **personal** routes (`/profile`, `/saved`, `/notifications`, `/my-*`,
+  `/*/create`, `/*/edit`, `/admin/*`). Personal **actions** inside browse screens (save, RSVP,
+  write review, claim, report, add place/event) call `ensureSignedIn(ctx, action:)` first, which
+  shows a "sign in to continue" sheet for guests. RLS already allows the `anon` role to read
+  `status='approved'` rows, so guest browsing works at the DB layer.
 - Supabase Auth. Methods: **email/password**, **Google Sign-In**, **phone OTP**.
 - **Email confirmation is ON** (enabled at launch prep). `signUp` returns **no session** until the
   email is confirmed. Confirmation is a **numeric code** entered in-app (`/auth/verify`), verified
@@ -198,6 +205,8 @@ lib/
       error_messages.dart         ← friendlyError(e): maps any exception to a user-safe message.
                                     USE THIS for every user-facing error; never show raw `$e`.  (NEW)
       resend_code_button.dart     ← "Resend code" button w/ client-side cooldown timer.  (NEW)
+    utils/auth_guard.dart         ← ensureSignedIn(ctx, action:): true if signed in, else shows a
+                                    "sign in to continue" sheet. Gates personal actions for guests. (NEW)
       constants.dart              ← canonical place/event category lists (value/label/emoji).
       geocoding_service.dart      ← OSM Nominatim forward-geocode (address→lat/lng), best-effort.
       refresh_utils.dart          ← pull-to-refresh / provider invalidation helpers.

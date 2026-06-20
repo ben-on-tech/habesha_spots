@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/rsvp_repository.dart';
 import '../utils/notification_service.dart';
+import '../utils/auth_guard.dart';
 import '../../app/theme.dart';
 
 /// Full-width "I'm Going" toggle for an event. Mirrors the optimistic-update
@@ -41,6 +42,7 @@ class _GoingButtonState extends ConsumerState<GoingButton> {
   }
 
   Future<void> _toggle() async {
+    if (!ensureSignedIn(context, action: 'RSVP to events')) return;
     final repo = ref.read(rsvpRepoProvider);
     final notifications = ref.read(notificationServiceProvider);
     final wasGoing = _going;

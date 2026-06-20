@@ -43,7 +43,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_done', true);
-    if (mounted) context.go('/auth/login');
+    // Land guests straight in the app — they can browse freely and are only
+    // asked to sign in when they take a personal action.
+    if (mounted) context.go('/');
   }
 
   @override

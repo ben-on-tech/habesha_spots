@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/bookmark_repository.dart';
+import '../utils/auth_guard.dart';
 import '../../app/theme.dart';
 import '../../features/profile/screens/saved_screen.dart';
 
@@ -35,6 +36,7 @@ class _BookmarkButtonState extends ConsumerState<BookmarkButton> {
   }
 
   Future<void> _toggle() async {
+  if (!ensureSignedIn(context, action: 'save spots')) return;
   final repo = ref.read(bookmarkRepoProvider);
   final wasBookmarked = _saved;
   setState(() => _saved = !_saved);

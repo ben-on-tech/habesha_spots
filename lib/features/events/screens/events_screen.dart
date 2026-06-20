@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/models/event.dart';
 import '../../../core/repositories/event_repository.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/utils/auth_guard.dart';
 
 final eventCategoryProvider  = StateProvider<String>((ref) => 'all');
 final eventDateFilterProvider = StateProvider<String>((ref) => 'upcoming');
@@ -66,7 +67,7 @@ class EventsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Events')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/event/create'),
+        onPressed: () { if (ensureSignedIn(context, action: 'post an event')) context.push('/event/create'); },
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('Post Event', style: TextStyle(color: Colors.white)),

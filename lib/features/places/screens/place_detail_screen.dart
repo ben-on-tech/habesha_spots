@@ -18,6 +18,7 @@ import '../../../core/repositories/claim_repository.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/maps_launcher.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/category_marker.dart';
 import '../../../core/widgets/report_button.dart';
@@ -248,7 +249,7 @@ class _PlaceDetailView extends ConsumerWidget {
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Expanded(child: Text('Reviews',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-              if (uid != null) TextButton.icon(
+              TextButton.icon(
                 onPressed: () => _showReviewSheet(context, ref),
                 icon: const Icon(Icons.rate_review_outlined, size: 18),
                 label: const Text('Write Review'),
@@ -284,6 +285,7 @@ class _PlaceDetailView extends ConsumerWidget {
   }
 
   void _showReviewSheet(BuildContext context, WidgetRef ref) {
+    if (!ensureSignedIn(context, action: 'write a review')) return;
     int rating = 5;
     final body = TextEditingController();
     XFile? photo;
@@ -476,8 +478,8 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
   bool _loading = false;
 
   Future<void> _submit() async {
-    final uid = supabase.auth.currentUser?.id;
-    if (uid == null) return;
+    if (!ensureSignedIn(context, action: 'claim this place')) return;
+    final uid = supabase.auth.currentUser!.id;
     final profileData = await supabase.from('profiles').select('role').eq('id', uid).single();
     final role = profileData['role'];
     if (!mounted) return;

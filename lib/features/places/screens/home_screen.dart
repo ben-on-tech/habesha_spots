@@ -9,6 +9,7 @@ import '../../../core/models/place.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/utils/error_messages.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../notifications/notifications_screen.dart';
 
 final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
@@ -91,7 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/place/create'),
+        onPressed: () { if (ensureSignedIn(context, action: 'add a place')) context.push('/place/create'); },
         backgroundColor: AppTheme.primary,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('Add Place', style: TextStyle(color: Colors.white)),
@@ -181,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey)),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => context.push('/place/create'),
+                      onPressed: () { if (ensureSignedIn(context, action: 'add a place')) context.push('/place/create'); },
                       child: const Text('Be the first to add one!')),
                   ]))))
               : SliverPadding(

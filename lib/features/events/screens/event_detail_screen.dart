@@ -11,6 +11,7 @@ import '../../../core/repositories/claim_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/maps_launcher.dart';
 import '../../../core/utils/error_messages.dart';
+import '../../../core/utils/auth_guard.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/category_marker.dart';
 import '../../../core/widgets/going_button.dart';
@@ -249,8 +250,8 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
   bool _loading = false;
 
   Future<void> _submit() async {
-    final uid = supabase.auth.currentUser?.id;
-    if (uid == null) return;
+    if (!ensureSignedIn(context, action: 'claim this event')) return;
+    final uid = supabase.auth.currentUser!.id;
 
     final profileData = await supabase.from('profiles').select('role').eq('id', uid).single();
     final role = profileData['role'];

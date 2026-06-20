@@ -3,7 +3,7 @@ import '../utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../repositories/report_repository.dart';
-import '../supabase_client.dart';
+import '../utils/auth_guard.dart';
 import '../../features/admin/claims_screen.dart';
 
 class ReportButton extends ConsumerWidget {
@@ -30,12 +30,7 @@ class ReportButton extends ConsumerWidget {
   }
 
   Future<void> _showReportDialog(BuildContext context, WidgetRef ref) async {
-    final uid = supabase.auth.currentUser?.id;
-    if (uid == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to report content')));
-      return;
-    }
+    if (!ensureSignedIn(context, action: 'report content')) return;
 
     final reasons = [
       'Fake or misleading information',
