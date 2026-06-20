@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/theme.dart';
 import '../../../core/supabase_client.dart';
+import '../../../core/utils/error_messages.dart';
+import '../../../core/widgets/resend_code_button.dart';
 
 /// Email confirmation via a 6-digit code (OtpType.signup). Shown after signup,
 /// or when an unconfirmed user tries to log in. On success the user has a
@@ -17,7 +19,12 @@ class VerifyEmailScreen extends StatefulWidget {
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _otp = TextEditingController();
   bool _loading = false;
-  bool _resending = false;
+
+  @override
+  void dispose() {
+    _otp.dispose();
+    super.dispose();
+  }
 
   Future<void> _verify() async {
     if (_otp.text.trim().isEmpty) return;
@@ -29,10 +36,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         type: OtpType.signup,
       );
       if (mounted) context.go('/auth/role');
-    } on AuthException catch (e) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+          SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -40,20 +47,17 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   }
 
   Future<void> _resend() async {
-    setState(() => _resending = true);
     try {
       await supabase.auth.resend(type: OtpType.signup, email: widget.email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('New code sent! Check your email.'), backgroundColor: AppTheme.primary));
       }
-    } on AuthException catch (e) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.red));
+          SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
-    } finally {
-      if (mounted) setState(() => _resending = false);
     }
   }
 
@@ -90,11 +94,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                 : const Text('Verify Email'),
             ),
-            const SizedBox(height: 16),
-            Center(child: TextButton(
-              onPressed: _resending ? null : _resend,
-              child: Text(_resending ? 'Sending…' : "Didn't get it? Resend code"),
-            )),
+            const SizedBox(height: 8),
+            Center(child: ResendCodeButton(onResend: _resend)),
           ]),
         ),
       ),

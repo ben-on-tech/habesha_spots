@@ -7,6 +7,7 @@ import '../../../core/repositories/place_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/constants.dart';
 import '../../../core/utils/geocoding_service.dart';
+import '../../../core/utils/error_messages.dart';
 import '../../../core/widgets/latlng_fields.dart';
 import 'place_detail_screen.dart';
 
@@ -125,7 +126,7 @@ class _EditPlaceScreenState extends ConsumerState<EditPlaceScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

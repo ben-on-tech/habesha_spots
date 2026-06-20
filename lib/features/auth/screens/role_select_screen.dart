@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/supabase_client.dart';
@@ -40,7 +41,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
   } catch (e) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
     }
   } finally {
     if (mounted) setState(() => _loading = false);

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/supabase_client.dart';
 import 'package:flutter/foundation.dart';
+import '../../../core/utils/error_messages.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -115,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
     debugPrint('GOOGLE ERROR: $e');
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$e'), backgroundColor: Colors.red));
+      SnackBar(content: Text(friendlyError(e, fallback: 'Sign-in failed. Please try again.')), backgroundColor: Colors.red));
     }
   } finally {
     if (mounted) setState(() => _loading = false);
@@ -157,7 +158,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 suffixIcon: IconButton(
                   icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                   onPressed: () => setState(() => _obscure = !_obscure)))),
-            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => context.push('/auth/forgot'),
+                child: const Text('Forgot password?'),
+              ),
+            ),
+            const SizedBox(height: 8),
 
             // Sign in button
             ElevatedButton(

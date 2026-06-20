@@ -128,6 +128,9 @@ Supabase (Postgres + RLS + Storage + Edge Function)
     event starts.
   - `maps_launcher.dart` — `openDirections(lat, lng)`: opens turn-by-turn directions in Google
     Maps via the universal `?api=1&destination=` URL (no Maps SDK/key).
+  - `error_messages.dart` — `friendlyError(e)`: converts any exception into a user-safe message
+    (passes through Supabase `AuthException`, friendly network/timeout text, generic fallback).
+    Every user-facing error path uses this; raw `$e` is never shown to users.
   - `constants.dart` — `AppConstants`: the canonical **place** & **event** category lists
     (value/label/emoji) used for filters/pickers.
   - `refresh_utils.dart` — shared pull-to-refresh / invalidation helpers.
@@ -149,7 +152,7 @@ Supabase (Postgres + RLS + Storage + Edge Function)
 ### `lib/features/` — vertical slices
 | Feature | Screens | Purpose |
 |---|---|---|
-| `auth/` | login, register, role_select, phone_auth, onboarding, verify_email | Auth flows (email + Google + phone), first-run onboarding, role choice, 6-digit email confirmation |
+| `auth/` | login, register, role_select, phone_auth, onboarding, verify_email, forgot_password | Auth flows (email + Google + phone), onboarding, role choice, 6-digit email confirmation, recovery-code password reset |
 | `places/` | home, nearby, place_detail, create_place, edit_place, my_listings | The places directory + listing management |
 | `events/` | events, event_detail, create_event, my_events | The events directory + organizer management |
 | `profile/` | profile, edit_profile, my_reviews, saved | User profile, saved/bookmarked, own reviews |
@@ -280,7 +283,9 @@ field accepts up to 8): register → `/auth/verify?email=…` → enter code →
 `verifyOTP(type: OtpType.signup)` creates the session → `/auth/role`. Logging in with an
 unconfirmed account catches `email_not_confirmed` and routes to `/auth/verify`. Google sign-in is
 pre-verified and skips this. The verify (and phone) screens are `SingleChildScrollView` so the
-keyboard never overflows them. ⚠️ Because of this, **any screen reached post-signup must tolerate
+keyboard never overflows them. **Password reset** (`/auth/forgot`) sends a recovery code via
+`resetPasswordForEmail`, then `verifyOTP(type: recovery)` + `updateUser(password:)`. Resend buttons
+use `ResendCodeButton` (client-side cooldown) to avoid spamming the email endpoint. ⚠️ Because of this, **any screen reached post-signup must tolerate
 `currentUser == null`** — don't write `supabase.auth.currentUser!` on auth-adjacent screens.
 ⚠️ The built-in email mailer is rate-limited (a few/hour) — configure custom SMTP for real use.
 
@@ -291,7 +296,7 @@ keyboard never overflows them. ⚠️ Because of this, **any screen reached post
 - Profile: `/profile/edit`, `/my-reviews`, `/saved`
 - Notifications: `/notifications`
 - Admin: `/admin/claims`, `/admin/announcement` (broadcast to all users) — guarded, admin-only
-- Auth: `/auth/login`, `/auth/register`, `/auth/role`, `/auth/phone`, `/auth/verify`, `/onboarding`
+- Auth: `/auth/login`, `/auth/register`, `/auth/role`, `/auth/phone`, `/auth/verify`, `/auth/forgot`, `/onboarding`
 
 ---
 

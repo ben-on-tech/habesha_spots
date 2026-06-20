@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -27,7 +28,7 @@ class MyListingsScreen extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(myListingsProvider),
         child: listingsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load your listings. Pull down to refresh."))),
           data: (places) => places.isEmpty
             ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.storefront_outlined, size: 64, color: Colors.grey),

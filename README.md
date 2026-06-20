@@ -44,8 +44,8 @@ flutter build apk --release \
 ```
 
 ## Features
-- 🔐 **Auth** — email/password (with **6-digit email confirmation**), Google Sign-In, phone OTP,
-  onboarding, role selection (Explorer / Business Owner / Organizer).
+- 🔐 **Auth** — email/password (with **email confirmation** + **password reset**, both via in-app
+  code), Google Sign-In, phone OTP, onboarding, role selection (Explorer / Business Owner / Organizer).
 - 🏪 **Places** — categories, photos, reviews, map location, create/edit/manage.
 - 🌟 **Reviews** — 1–5 stars (auto-averaged) + body + optional photo.
 - 🎉 **Events** — categories, dates, venue, registration links.

@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/supabase_client.dart';
 import 'package:flutter/foundation.dart';
+import '../../../core/utils/error_messages.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -95,7 +96,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     debugPrint('GOOGLE ERROR: $e');
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$e'), backgroundColor: Colors.red));
+      SnackBar(content: Text(friendlyError(e, fallback: 'Sign-up failed. Please try again.')), backgroundColor: Colors.red));
     }
   } finally {
     if (mounted) setState(() => _loading = false);

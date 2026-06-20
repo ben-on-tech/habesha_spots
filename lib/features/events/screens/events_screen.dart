@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -125,7 +126,7 @@ class EventsScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(64),
                 child: CircularProgressIndicator()))),
             error: (e, _) => SliverToBoxAdapter(
-              child: Center(child: Text('Error: $e'))),
+              child: Center(child: Text(friendlyError(e, fallback: "Couldn't load events. Pull down to refresh.")))),
             data: (events) => events.isEmpty
               ? SliverToBoxAdapter(child: Center(child: Padding(
                   padding: const EdgeInsets.all(64),

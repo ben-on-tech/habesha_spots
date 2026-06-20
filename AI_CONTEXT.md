@@ -55,6 +55,8 @@ Core capabilities:
 ### Features completed (working)
 - **Auth**: email/password register + login, Google Sign-In, phone OTP. Onboarding gate.
   **Email confirmation via 6-digit code** (in-app verify screen) — see Auth section.
+  **Password reset** via recovery code (`/auth/forgot`). Resend buttons use a client-side cooldown
+  (`ResendCodeButton`) so users can't spam the email endpoint / hit the rate limit.
 - **Role selection** post-signup (Explorer / Business Owner / Organizer).
 - **Places**: list, featured (by rating), search, detail, create (with multi-photo upload + map
   pin), edit, my-listings, nearby (radius RPC). Detail-screen photo gallery is split into
@@ -96,8 +98,8 @@ Core capabilities:
 ### Features not yet implemented
 - In-app payments / ticket purchasing (deliberately deferred — see business goals).
 - User blocking/suspension (only content deletion exists; a banned user can re-register).
-- Password reset ("forgot password") flow and email-confirmation *resend* outside the verify
-  screen. (The verify screen itself **does** have a resend button.)
+- ~~Password reset~~ — DONE: `/auth/forgot` (`forgot_password_screen.dart`) sends a recovery code
+  via `resetPasswordForEmail`, then verifyOTP(recovery) + updateUser(password). Linked from login.
 - Review moderation beyond delete (no flag/hide-before-delete).
 - Photo/content auto-moderation.
 - Crash reporting / analytics (no Sentry/Crashlytics).
@@ -193,6 +195,9 @@ lib/
                                    ALSO scheduleEventReminder/cancelEventReminder (timezone-aware,
                                    Africa/Addis_Ababa) for RSVP reminders.  (EXTENDED)
       maps_launcher.dart          ← openDirections(lat,lng) → Google Maps URL.  (NEW)
+      error_messages.dart         ← friendlyError(e): maps any exception to a user-safe message.
+                                    USE THIS for every user-facing error; never show raw `$e`.  (NEW)
+      resend_code_button.dart     ← "Resend code" button w/ client-side cooldown timer.  (NEW)
       constants.dart              ← canonical place/event category lists (value/label/emoji).
       geocoding_service.dart      ← OSM Nominatim forward-geocode (address→lat/lng), best-effort.
       refresh_utils.dart          ← pull-to-refresh / provider invalidation helpers.
@@ -205,7 +210,8 @@ lib/
       category_marker.dart        ← map pin glyph by category (green=place, orange=event).
   features/                      ← vertical slices; depend on core/, never each other:
     auth/screens/                login, register, role_select, phone_auth, onboarding,
-                                 verify_email_screen (NEW — 6-digit email confirmation).
+                                 verify_email_screen (6-digit email confirmation),
+                                 forgot_password_screen (NEW — recovery-code password reset).
     places/screens/              home, nearby, place_detail, create_place, edit_place, my_listings.
     events/screens/              events, event_detail, create_event, my_events.
     profile/screens/             profile, edit_profile, my_reviews, saved.
@@ -327,6 +333,13 @@ Riverpod provider.**
 - **Edge function `send-notification`**: verifies caller JWT + requires `role='admin'`
   (401/403 otherwise). `config.toml` has `verify_jwt = true`.
 - **Storage**: public read; authenticated upload; **owner-only delete**.
+
+### Error messaging
+All user-facing errors go through `friendlyError(e)` (`lib/core/utils/error_messages.dart`):
+Supabase `AuthException` messages pass through (already readable), network/timeout get a clear
+hint, everything else falls back to a generic "Something went wrong. Please try again." (or a
+context-specific fallback like "Couldn't load events. Pull down to refresh."). **Never render raw
+`$e` to the user** — every `Text('Error: $e')` / `SnackBar(Text('$e'))` was replaced.
 
 ### Validation rules (current)
 - Register requires a non-empty name; **no password-strength or email-format validation yet**

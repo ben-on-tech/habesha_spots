@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../repositories/report_repository.dart';
@@ -106,7 +107,7 @@ class ReportButton extends ConsumerWidget {
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                    SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
                   }
                 }
               },

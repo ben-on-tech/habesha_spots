@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
@@ -44,7 +45,7 @@ class PlaceDetailScreen extends ConsumerWidget {
     final placeAsync = ref.watch(placeDetailProvider(placeId));
     return placeAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      error: (e, _) => Scaffold(body: Center(child: Text(friendlyError(e, fallback: "Couldn't load this place. Please try again.")))),
       data: (place) => _PlaceDetailView(place: place),
     );
   }
@@ -260,7 +261,7 @@ class _PlaceDetailView extends ConsumerWidget {
         reviewsAsync.when(
           loading: () => const SliverToBoxAdapter(child: Center(child: Padding(
             padding: EdgeInsets.all(32), child: CircularProgressIndicator()))),
-          error: (e, _) => SliverToBoxAdapter(child: Text('Error: $e')),
+          error: (e, _) => SliverToBoxAdapter(child: Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(friendlyError(e, fallback: "Couldn't load reviews."))))),
           data: (reviews) {
             final seen = <String>{};
             final unique = reviews.where((r) => seen.add(r.id)).toList();
@@ -364,7 +365,7 @@ class _PlaceDetailView extends ConsumerWidget {
                 } catch (e) {
                   if (ctx.mounted) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                    SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
                   }
                 }
               },
@@ -506,7 +507,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -577,7 +578,7 @@ class _PhotoGallery extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
     }
   }
@@ -590,7 +591,7 @@ class _PhotoGallery extends ConsumerWidget {
 
     return photosAsync.when(
       loading: () => const SizedBox(height: 100, child: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Text('Error loading photos: $e'),
+      error: (e, _) => Text(friendlyError(e, fallback: "Couldn't load photos.")),
       data: (photos) {
         final menu = photos.where((p) => (p['category'] ?? 'highlight') == 'menu').toList();
         final highlights = photos.where((p) => (p['category'] ?? 'highlight') != 'menu').toList();

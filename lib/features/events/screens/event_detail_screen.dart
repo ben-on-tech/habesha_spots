@@ -10,6 +10,7 @@ import '../../../core/repositories/event_repository.dart';
 import '../../../core/repositories/claim_repository.dart';
 import '../../../core/supabase_client.dart';
 import '../../../core/utils/maps_launcher.dart';
+import '../../../core/utils/error_messages.dart';
 import '../../../core/widgets/bookmark_button.dart';
 import '../../../core/widgets/category_marker.dart';
 import '../../../core/widgets/going_button.dart';
@@ -30,7 +31,7 @@ class EventDetailScreen extends ConsumerWidget {
     final eventAsync = ref.watch(eventDetailProvider(eventId));
     return eventAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text('Error: $e'))),
+      error: (e, _) => Scaffold(body: Center(child: Text(friendlyError(e, fallback: "Couldn't load this event. Please try again.")))),
       data: (event) => _EventDetailView(event: event),
     );
   }
@@ -283,7 +284,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _loading = false);

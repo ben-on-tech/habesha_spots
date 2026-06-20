@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -80,7 +81,7 @@ class SavedScreen extends ConsumerWidget {
             final saved = ref.watch(savedPlacesProvider);
             return saved.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
+              error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load your saved items. Pull down to refresh."))),
               data: (items) => items.isEmpty
                 ? const _EmptyState('No saved places yet', Icons.storefront_outlined)
                 : ListView.builder(
@@ -99,7 +100,7 @@ class SavedScreen extends ConsumerWidget {
             final saved = ref.watch(savedEventsProvider);
             return saved.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Error: $e')),
+              error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load your saved items. Pull down to refresh."))),
               data: (items) => items.isEmpty
                 ? const _EmptyState('No saved events yet', Icons.event_outlined)
                 : ListView.builder(

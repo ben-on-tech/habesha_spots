@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/repositories/claim_repository.dart';
@@ -76,7 +77,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
           // ── Places tab ──────────────────────────────────
           places.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load this. Pull down to refresh."))),
             data: (list) => list.isEmpty
               ? const _EmptyState('No pending places', Icons.storefront_outlined)
               : RefreshIndicator(
@@ -95,7 +96,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
           // ── Events tab ──────────────────────────────────
           events.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load this. Pull down to refresh."))),
             data: (list) => list.isEmpty
               ? const _EmptyState('No pending events', Icons.event_outlined)
               : RefreshIndicator(
@@ -115,7 +116,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen>
           // ── Claims tab ──────────────────────────────────
           claims.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load this. Pull down to refresh."))),
             data: (list) => list.isEmpty
               ? const _EmptyState('No pending claims', Icons.verified_outlined)
               : RefreshIndicator(
@@ -135,7 +136,7 @@ Consumer(builder: (_, ref, __) {
   final reports = ref.watch(pendingReportsProvider);
   return reports.when(
     loading: () => const Center(child: CircularProgressIndicator()),
-    error: (e, _) => Center(child: Text('Error: $e')),
+    error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load this. Pull down to refresh."))),
     data: (list) => list.isEmpty
       ? const _EmptyState('No pending reports', Icons.flag_outlined)
      : RefreshIndicator(
@@ -660,7 +661,7 @@ if (context.mounted) {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e, fallback: "Couldn't load this. Pull down to refresh.")), backgroundColor: Colors.red));
       }
     }
   }

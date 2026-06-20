@@ -11,6 +11,7 @@ import '../../../core/utils/constants.dart';
 import '../../../core/widgets/map_picker_screen.dart';
 import '../../../core/widgets/latlng_fields.dart';
 import '../../../core/utils/geocoding_service.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../features/admin/claims_screen.dart';
 
@@ -177,7 +178,7 @@ class _CreatePlaceScreenState extends ConsumerState<CreatePlaceScreen> {
   context.go('/');
 }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red));
     } finally {
       if (mounted) setState(() => _loading = false);
     }

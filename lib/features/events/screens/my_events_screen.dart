@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -28,7 +29,7 @@ class MyEventsScreen extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(myEventsProvider),
         child: eventsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load your events. Pull down to refresh."))),
           data: (events) => events.isEmpty
             ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.event_busy_outlined, size: 64, color: Colors.grey),

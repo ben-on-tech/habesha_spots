@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../core/models/place.dart';
 import '../../../core/repositories/place_repository.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/utils/error_messages.dart';
 import '../../notifications/notifications_screen.dart';
 
 final selectedCategoryProvider = StateProvider<String>((ref) => 'all');
@@ -169,7 +170,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               (_, i) => _ShimmerCard(), childCount: 6)),
             error: (e, _) => SliverToBoxAdapter(child: Center(child: Padding(
               padding: const EdgeInsets.all(32),
-              child: Text('Error loading places: $e')))),
+              child: Text(friendlyError(e, fallback: "Couldn't load places. Pull down to refresh."))))),
             data: (places) => places.isEmpty
               ? SliverToBoxAdapter(child: Center(child: Padding(
                   padding: const EdgeInsets.all(64),

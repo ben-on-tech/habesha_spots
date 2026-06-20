@@ -12,6 +12,7 @@ import '../../../core/repositories/place_repository.dart';
 import '../../../core/repositories/event_repository.dart';
 import '../../../core/widgets/category_marker.dart';
 import '../../../core/utils/constants.dart';
+import '../../../core/utils/error_messages.dart';
 
 final _nearbyDataProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   LocationPermission permission = await Geolocator.checkPermission();
@@ -74,7 +75,8 @@ class _NearbyScreenState extends ConsumerState<NearbyScreen>
         error: (e, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.location_off, size: 64, color: Colors.grey),
           const SizedBox(height: 16),
-          Text('$e', style: const TextStyle(color: Colors.grey), textAlign: TextAlign.center),
+          Text(friendlyError(e, fallback: "Couldn't get your location. Make sure location is on, then try again."),
+            style: const TextStyle(color: Colors.grey), textAlign: TextAlign.center),
           const SizedBox(height: 16),
           ElevatedButton(
             onPressed: () => ref.invalidate(_nearbyDataProvider),

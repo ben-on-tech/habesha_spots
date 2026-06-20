@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/place.dart';
@@ -69,7 +70,7 @@ class SearchScreen extends ConsumerWidget {
                 final results = ref.watch(searchPlacesProvider(query));
                 return results.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Center(child: Text('Error: $e')),
+                  error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't search right now. Please try again."))),
                   data: (places) => places.isEmpty
                     ? _EmptyResult('No places found for "$query"')
                     : ListView(
@@ -83,7 +84,7 @@ class SearchScreen extends ConsumerWidget {
                 final results = ref.watch(searchEventsProvider(query));
                 return results.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Center(child: Text('Error: $e')),
+                  error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't search right now. Please try again."))),
                   data: (events) => events.isEmpty
                     ? _EmptyResult('No events found for "$query"')
                     : ListView(

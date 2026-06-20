@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/error_messages.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -24,7 +25,7 @@ class MyReviewsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('My Reviews')),
       body: reviewsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(friendlyError(e, fallback: "Couldn't load your reviews. Pull down to refresh."))),
         data: (reviews) => reviews.isEmpty
           ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.rate_review_outlined, size: 64, color: Colors.grey),
